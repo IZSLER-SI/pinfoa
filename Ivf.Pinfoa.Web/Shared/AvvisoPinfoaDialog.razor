@@ -1,0 +1,35 @@
+@using Ivf.Pinfoa.Web.Models.DTO
+@inject DialogService DialogService
+
+<style>
+    /* site.css azzera il padding di ol/ul in tutta l'app: dentro l'avviso va
+       ripristinato, altrimenti i pallini sporgono a sinistra del testo */
+    .avviso-pinfoa ol,
+    .avviso-pinfoa ul {
+        padding-left: 1.5rem;
+    }
+</style>
+
+<div class="avviso-pinfoa">
+    @for (var i = 0; i < Avvisi.Count; i++)
+    {
+        var avviso = Avvisi[i];
+
+        @* La prima riga non ripete il titolo: è già il titolo del dialog *@
+        if (i > 0 && !string.IsNullOrWhiteSpace(avviso.Titolo))
+        {
+            <h5 class="fw-bold mt-4">@avviso.Titolo</h5>
+        }
+
+        <div class="mb-2">@((MarkupString)avviso.Testo)</div>
+    }
+</div>
+
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" class="mt-4">
+    <RadzenButton Text="Chiudi" ButtonStyle="ButtonStyle.Primary" Click="@(() => DialogService.Close())" />
+</RadzenStack>
+
+@code
+{
+    [Parameter] public List<AvvisoUtente> Avvisi { get; set; } = new();
+}

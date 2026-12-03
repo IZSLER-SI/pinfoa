@@ -1,0 +1,108 @@
+﻿@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject ProgrammaFormativoViewModel ViewModel
+@inject TooltipService TooltipService
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dati Generali e Orario</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        @if (Model.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Area di svolgimento"/>
+                <br/>
+                <RadzenLabel Text="@(Model.Step4ProgrammaFormativo.AreaCompetenza.FirstOrDefault()?.Valore)"/>
+            </div>
+        }
+        else
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Area di svolgimento"/>
+                <br/>
+                <RadzenLabel Text="@GeneralUtils.LABEL_NAZIONALE"/>
+            </div>
+        }
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Numero Max partecipanti" />
+            <RadzenNumeric Min="1" TValue="int" @bind-Value="Model.Step4ProgrammaFormativo.MaxPartecipanti" class="w-100" Disabled="ReadOnly" />
+        </div>
+    </div>
+    
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Data inizio evento" />
+            @if(!ReadOnly)
+            {
+                <RadzenButton Icon="info" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" MouseEnter="@(args => ShowTooltip30giorni(args) )" />
+            }
+            <RadzenDatePicker TValue="DateTime" ShowTime="true" @bind-Value="Model.Step4ProgrammaFormativo.InizioEvento" Placeholder="dd/MM/yyyy HH:mm" DateFormat="dd/MM/yyyy HH:mm" class="w-100 date-input" Disabled="ReadOnly" DateRender="@DateRender" />
+        </div>
+            
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Data fine evento" />
+            <RadzenDatePicker TValue="DateTime" ShowTime="true" @bind-Value="Model.Step4ProgrammaFormativo.FineEvento" Placeholder="dd/MM/yyyy HH:mm" DateFormat="dd/MM/yyyy HH:mm" class="w-100 date-input"  Disabled="ReadOnly" DateRender="@DateRender" Change="Callback" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = false;
+    
+    public List<dzGenericDTO> AreaCompetenza { get; set; } = new List<dzGenericDTO>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ( Model.Step4ProgrammaFormativo.ListAreaCompetenza == null || !Model.Step4ProgrammaFormativo.ListAreaCompetenza.Any() )
+        {
+            AreaCompetenza = Model.Step2ProgrammaFormativo.AreaCompetenza.ToList();
+        }
+        else
+        {
+            AreaCompetenza = Model.Step2ProgrammaFormativo.AreaCompetenza.ToList();
+        }
+        
+        Model.Step4ProgrammaFormativo.AreaCompetenza = AreaCompetenza.ToList();
+        StateHasChanged();
+        
+    }
+    
+    void DateRender(DateRenderEventArgs args)
+    {
+        args.Disabled = args.Disabled || args.Date.Date < DateTime.Now.Date.AddDays(1);
+    }
+
+    private void Callback()
+    {
+        if (Model.Step4ProgrammaFormativo.FineEvento <= Model.Step4ProgrammaFormativo.InizioEvento)
+        {
+            Model.Step4ProgrammaFormativo.FineEvento = Model.Step4ProgrammaFormativo.InizioEvento.AddHours(7);
+        }
+    }
+    
+    private void OnChangeGroupSelection(object args)
+    {
+        var selectedGroups = Model.Step4ProgrammaFormativo.AreaCompetenza;
+        if (Model.Step5ProgrammaFormativo.MetodologiaDidattica != GeneralUtils.CODICEPRESENTE)
+        {
+            return;
+        }
+        if (selectedGroups != null)
+        {
+            if (selectedGroups.Count > 1)
+            {
+                selectedGroups.RemoveAt(0);
+            }
+
+            StateHasChanged();
+        }
+    }
+    
+    void ShowTooltip30giorni(ElementReference elementReference) => TooltipService.Open(elementReference, ViewModel.InfoMessage30Giorni(), new TooltipOptions(){ Position = TooltipPosition.Right, Duration = 30000,  Style = "background: whitesmoke; white-space: wrap; color:black; border: 1px solid #4E5ECC; padding: 5px; width: 300px;"});
+}

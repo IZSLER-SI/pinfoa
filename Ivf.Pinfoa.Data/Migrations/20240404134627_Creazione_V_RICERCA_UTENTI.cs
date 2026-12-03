@@ -1,0 +1,48 @@
+﻿using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Ivf.Pinfoa.Data.Migrations
+{
+    /// <inheritdoc />
+    public partial class Creazione_V_RICERCA_UTENTI : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql(@"CREATE OR ALTER VIEW V_RICERCA_UTENTI
+AS
+SELECT
+U.Id AS ID_USER,
+U.NOME AS NOME,
+U.COGNOME AS COGNOME,
+U.CODICE_FISCALE AS CODICE_FISCALE,
+U.EMAIL AS EMAIL,
+R.RUOLONORMALIZZATO AS COD_RUOLO,
+R.RUOLO AS RUOLO,
+CASE WHEN EF.ID_ENTE_FORMATORE IS NOT NULL THEN EF.ID_ENTE_FORMATORE WHEN EV.ID_ENTE_VALIDATORE IS NOT NULL THEN EV.ID_ENTE_VALIDATORE ELSE 0 END AS ID_ENTE,
+CASE WHEN EF.ID_ENTE_FORMATORE IS NOT NULL THEN EF.RAGIONE_SOCIALE WHEN EV.ID_ENTE_VALIDATORE IS NOT NULL THEN EV.RAGIONE_SOCIALE ELSE '' END AS ENTE,
+CASE WHEN U.COD_STATO_ISCRIZIONE = 9 THEN 'Iscritto' ELSE 'Iscrizione in corso' END AS STATO_ISCRIZIONE,
+U.FLG_ATTIVO AS FLG_ATTIVO
+FROM dbo.ASP_NET_USERS U
+JOIN dbo.ASP_NET_USER_ROLES RU
+ON U.Id = RU.UserId
+JOIN dbo.ASP_NET_ROLES R
+ON RU.RoleId = R.Id
+LEFT JOIN dbo.RAC_USER_ENTI_FORMATORI REF
+ON U.Id = REF.ID_USER AND REF.Attivo = 1
+LEFT JOIN dbo.ENTI_FORMATORI EF
+ON REF.ID_ENTI_FORMATORI = EF.ID_ENTE_FORMATORE AND EF.FLG_ATTIVO = 1
+LEFT JOIN dbo.RAC_USER_ENTI_VALIDATORI REV
+ON U.Id = REV.ID_USER AND REV.Attivo = 1
+LEFT JOIN dbo.ENTI_VALIDATORI EV
+ON REV.ID_ENTI_FORMATORI = EV.ID_ENTE_VALIDATORE AND EV.FLG_ATTIVO = 1");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.Sql(@"drop view V_RICERCA_UTENTI");
+        }
+    }
+}

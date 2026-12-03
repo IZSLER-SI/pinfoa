@@ -1,0 +1,74 @@
+# PINFOA - ambiente completo per prova e sviluppo: SQL Server, server email di test (Mailpit) e applicazione.
+#
+#   cp .env.example .env      # poi cambiare le password
+#   docker compose up -d --build
+#
+# Applicazione: http://localhost:8080   Email inviate: http://localhost:8025
+# Per la produzione vedere README, sezione "Messa in produzione".
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64   # su Apple Silicon gira in emulazione (Rosetta)
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Impostare MSSQL_SA_PASSWORD nel file .env}"
+      MSSQL_PID: "Developer"   # edizione gratuita solo per sviluppo/test: in produzione usare una licenza adeguata
+      TZ: "Europe/Rome"
+    ports:
+      - "${DB_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  mail:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"
+
+  web:
+    build:
+      context: .
+      dockerfile: Ivf.Pinfoa.Web/Dockerfile
+    image: pinfoa-web:local
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_HTTP_PORTS: "8080"
+      TZ: "Europe/Rome"
+      LOG_PATH: "/app/Log"
+      DataProtection__KeysPath: "/app/DataProtection"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PinfoaDB;User ID=sa;Password=${MSSQL_SA_PASSWORD};MultipleActiveResultSets=true;Encrypt=false;Trusted_Connection=False"
+      Jwt__Key: "${JWT_KEY:?Impostare JWT_KEY nel file .env}"
+      OnlySpid: "${ONLY_SPID:-N}"
+      Maintenance: "N"
+      Seed__Enabled: "true"
+      Seed__AdminEmail: "${ADMIN_EMAIL:?Impostare ADMIN_EMAIL nel file .env}"
+      Seed__AdminPassword: "${ADMIN_PASSWORD:?Impostare ADMIN_PASSWORD nel file .env}"
+      Seed__BatchApiKey: "${BATCH_APIKEY:-}"
+      Seed__Smtp__Host: "mail"
+      Seed__Smtp__Port: "1025"
+      Seed__Smtp__FromName: "PINFOA"
+      Seed__Smtp__FromAddress: "noreply@pinfoa.local"
+    volumes:
+      # volumi Docker: al primo avvio vengono inizializzati con il contenuto dell'immagine (es. modello CSV)
+      - allegati:/app/Allegati
+      - log:/app/Log
+      - dataprotection:/app/DataProtection
+
+volumes:
+  mssql-data:
+  allegati:
+  log:
+  dataprotection:

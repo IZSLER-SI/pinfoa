@@ -1,0 +1,67 @@
+@page "/ViewEdizione/{IdEvento:int}"
+@page "/ViewEvento/{IdEvento:int}"
+
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Pages.Shared
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject SweetAlertService SweetAlertService
+@inject ILogger<UserData> Logger
+@inject EdizioneViewModel ViewModel
+
+<PageTitle>Dati Evento</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Dati Evento: @($"{ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo.TitoloEdizione}")</h2>
+                 <div class="col-md-2">
+                     <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false" ShowIcon="false" Variant="Variant.Flat" Shade="Shade.Lighter">
+                         @($"{ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo.Stato.Valore}")
+                     </RadzenAlert>
+                 </div>
+            </div>
+            
+            <_ProgrammaFormativoStep4 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_ProgrammaFormativoStep5 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_ProgrammaFormativoStep6 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            
+            @if(MainLayout.isAmministratore)
+            {
+                <_Storico ListStorico="ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo.Storico" />
+            }
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    [Parameter] public int IdEvento { get; set; }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadModel(IdEvento);
+    }
+
+    private async Task LoadModel(int id)
+    {
+        try
+        {
+            ViewModel.LoadEdizione(id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("{Ex}", ex);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto nel caricamento dell'evento formativo, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+
+}

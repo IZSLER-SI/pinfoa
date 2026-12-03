@@ -1,0 +1,76 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject ProgrammaFormativoViewModel ViewModel
+@inject TooltipService TooltipService
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Intestazione</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Norma di riferimento" />
+            <RadzenDropDown FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" FilterOperator="StringFilterOperator.Contains" AllowFiltering="true" Data="NormeRiferimento" @bind-Value="Model.Step1ProgrammaFormativo.Norma" TextProperty="Valore" class="w-100" Disabled="ReadOnly" Change="@(args => OnNormaChanged(args))" />
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Titolo" />
+            <RadzenTextBox MaxLength="255"  @bind-Value="Model.Step1ProgrammaFormativo.Titolo"  class="w-100" Disabled="ReadOnly" />
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Tipologia di produzione" />
+            @if(!ReadOnly)
+            {
+                <RadzenButton Icon="info" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" MouseEnter="@(args => ShowTooltipTipologiaProduzione(args) )" />
+            }
+            <RadzenTextBox MaxLength="100" @bind-Value="Model.Step1ProgrammaFormativo.TipologiaProduzione"  class="w-100" Disabled="ReadOnly" />
+        </div>
+                
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Ruolo e mansione" />
+            @if(!ReadOnly)
+            {
+                <RadzenButton Icon="info" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" MouseEnter="@(args => ShowTooltip(args) )" />
+            }
+            <RadzenDropDown Data="Ruoli" @bind-Value="Model.Step1ProgrammaFormativo.RuoloDestinazione" TextProperty="Valore"  class="w-100" Disabled="ReadOnly" />
+        </div>
+        
+        
+    </div>
+</div>
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = false;
+    public IEnumerable<dzGenericDTO> Ruoli { get; set; } = new List<dzGenericDTO>();
+    private IEnumerable<dzGenericDTO> NormeRiferimento { get; set; } = new List<dzGenericDTO>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        NormeRiferimento = ViewModel.GetNorme();
+        Ruoli = new List<dzGenericDTO>();
+        if (Model.Step1ProgrammaFormativo.Norma != null)
+        {
+            Ruoli = ViewModel.GetAllDzGenericFilteredVlr3(DzType.RUODESTFOR, Model.Step1ProgrammaFormativo.Norma.Codice);
+        }
+    }
+
+    async Task OnNormaChanged(object value)
+    {
+        if (value is dzGenericDTO norma)
+        {
+            Model.Step1ProgrammaFormativo.Norma = norma;
+            Ruoli = ViewModel.GetAllDzGenericFilteredVlr3(DzType.RUODESTFOR, norma.Codice);
+            Model.Step1ProgrammaFormativo.RuoloDestinazione = null;
+            Model.Step2ProgrammaFormativo.GruppiSelezionati = new List<GroupData>(); // Reset GruppiSelezionati on norma change
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+    void ShowTooltip(ElementReference elementReference) => TooltipService.Open(elementReference, ViewModel.InfoMessage(), new TooltipOptions(){ Position = TooltipPosition.Right, Duration = 30000,  Style = "background: whitesmoke; white-space: wrap; color:black; border: 1px solid #4E5ECC; padding: 5px; width: 300px;"});
+    void ShowTooltipTipologiaProduzione(ElementReference elementReference) => TooltipService.Open(elementReference, ViewModel.InfoMessageTipologiaProduzione(), new TooltipOptions(){ Position = TooltipPosition.Right, Duration = 30000,  Style = "background: whitesmoke; white-space: wrap; color:black; border: 1px solid #4E5ECC; padding: 5px; width: 300px;"});
+}

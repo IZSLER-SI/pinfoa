@@ -1,0 +1,77 @@
+@page "/sendEmail"
+
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Shared
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using Microsoft.AspNetCore.Identity
+@using SweetAlert.Blazor
+
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject PinfoaDbContext dbContext
+@inject ILoggerFactory LoggerFactory
+@inject SweetAlertService SweetAlertService
+@inject DialogService Dialog
+@inject SendEmailViewModel ViewModel
+
+<PageTitle>Invio Email</PageTitle>
+
+<AuthorizeView>
+    <Authorized Context="authContext">
+        @if (accessoConsentito)
+        {
+            <div class="container-step">
+
+                <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                    <h2 class="mb-0">Invio Email</h2>
+                </div>
+
+                <RadzenTemplateForm TItem="SendEmailViewModel" Data="@ViewModel" Submit="@(async (SendEmailViewModel _) => await Invia())">
+                    <RadzenCard Class="step-container">
+
+                        <div class="row align-content-center">
+                            <div class="col-md-6 mb-3">
+                                <RadzenLabel Text="Gruppo da inviare" Component="DropDownGruppo" />
+                                <RadzenDropDown @bind-Value="ViewModel.Gruppo" Data="@gruppi" Name="DropDownGruppo"
+                                                TextProperty="Descrizione" ValueProperty="Valore"
+                                                Placeholder="Seleziona gruppo" AllowClear="true" class="w-100" />
+                                <RadzenRequiredValidator Component="DropDownGruppo" Text="Selezionare il gruppo destinatario" />
+                            </div>
+                        </div>
+
+                        <div class="row align-content-center">
+                            <div class="col-md-12 mb-3">
+                                <RadzenLabel Text="Titolo Email" Component="TitoloEmail" />
+                                <RadzenTextBox @bind-Value="ViewModel.Titolo" Name="TitoloEmail" MaxLength="100" class="w-100" />
+                                <RadzenRequiredValidator Component="TitoloEmail" Text="Inserire il titolo dell'email" />
+                                <RadzenLengthValidator Component="TitoloEmail" Max="100" Text="Il titolo non può superare i 100 caratteri" />
+                            </div>
+                        </div>
+
+                        <div class="row align-content-center">
+                            <div class="col-md-12 mb-3">
+                                <RadzenLabel Text="Testo Email" Component="TestoEmail" />
+                                <RadzenTextArea @bind-Value="ViewModel.Testo" Name="TestoEmail" MaxLength="255" Rows="6" class="w-100" />
+                                <div class="text-muted small">@(ViewModel.Testo?.Length ?? 0)/255</div>
+                                <RadzenRequiredValidator Component="TestoEmail" Text="Inserire il testo dell'email" />
+                                <RadzenLengthValidator Component="TestoEmail" Max="255" Text="Il testo non può superare i 255 caratteri" />
+                            </div>
+                        </div>
+
+                        <div class="button-container">
+                            <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                                <RadzenButton ButtonStyle="ButtonStyle.Light" ButtonType="ButtonType.Button"
+                                              Text="Cancella" Click="@(() => Cancella())" Disabled="@invioInCorso" />
+                                <RadzenButton ButtonStyle="ButtonStyle.Primary" ButtonType="ButtonType.Submit"
+                                              Text="Invia" Disabled="@invioInCorso" />
+                            </div>
+                        </div>
+
+                    </RadzenCard>
+                </RadzenTemplateForm>
+
+            </div>
+        }
+    </Authorized>
+</AuthorizeView>

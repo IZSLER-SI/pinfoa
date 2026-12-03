@@ -1,0 +1,169 @@
+﻿@page "/editEdizione/{IdEdizione:int}"
+@page "/editEdizione/{IdEdizione:int}/{IdProgrammaFormativo:int}"
+
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Pages.Shared
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject SweetAlertService SweetAlertService
+@inject EdizioneViewModel ViewModel
+@inject NavigationManager NavigationManager
+
+<PageTitle>@_title</PageTitle>
+
+<div class="container-step">
+
+    <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+        <h2 class="mb-0">@_title @($"{ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo.TitoloEdizione}")</h2>
+    </div>
+    
+    <_ProgrammaFormativoStep4 Model="ViewModel.StepsProgrammaFormativoEvento" />
+    <_ProgrammaFormativoStep5 Model="ViewModel.StepsProgrammaFormativoEvento" />
+    <_ProgrammaFormativoStep6 Model="ViewModel.StepsProgrammaFormativoEvento" IsEdit="true" AddEvento="@(IdEdizione == 0)" />
+            
+     <div class="button-container">
+         <div class="d-flex justify-content-end" style="margin-top: 40px">
+             <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Salva" Click="() => UpdateEdizione()" />
+         </div>
+     </div>
+
+</div>
+
+@code {
+    [CascadingParameter] MainLayout? MainLayout { get; set; }
+    [Parameter] public required int IdEdizione { get; set; }
+    [Parameter] public int IdProgrammaFormativo { get; set; }
+    
+    string _title = string.Empty;
+    bool renderProgrammaFormativo = true;
+    bool renderEdizione = true;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        if (IdEdizione == 0)
+        {
+            _title = "Nuovo Evento";
+            await InitializeModel(IdProgrammaFormativo);
+        }
+        else
+        {
+            _title = "Modifica Evento";
+            await LoadModel(IdEdizione);
+        }
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            if (!renderProgrammaFormativo)
+            {
+                await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Error",
+                    Text = "Nessun programma formativo trovato per la creazione del nuovo evento.",
+                    DangerMode = true,
+                    Button = new { Text = "Chiudi" }
+                });
+            }
+            if (!renderEdizione)
+            {
+                await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Error",
+                    Text = "Nessun Evento trovato.",
+                    DangerMode = true,
+                    Button = new { Text = "Chiudi" }
+                });
+            }
+        }
+    }
+
+    private async Task LoadModel(int id)
+    {
+        try
+        {
+            renderEdizione =  ViewModel.LoadEdizione(id);
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError("{Ex}", ex);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+    
+    private async Task InitializeModel(int idProgrammaFormativo)
+    {
+        try
+        {
+            renderProgrammaFormativo = ViewModel.LoadProgrammaFormativo(idProgrammaFormativo);
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError("{Ex}", ex);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+
+    private async Task UpdateEdizione()
+    {
+        List<string> validationsResults = [];
+        var step4 = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo);
+        var step5 = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step5ProgrammaFormativo);
+        var step6 = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo);
+        validationsResults.AddRange(step4);
+        validationsResults.AddRange(step5);
+        validationsResults.AddRange(step6);
+        
+        if (validationsResults.Any())
+        {
+            StateHasChanged();
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = string.Join("\n", validationsResults),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        
+        bool result;
+        
+        if (IdEdizione == 0)
+        {
+            result = await ViewModel.CreateEdizione(IdProgrammaFormativo, MainLayout!.UserId);
+        }
+        else
+        {
+            result = await ViewModel.UpdateEdizione(IdEdizione, MainLayout!.UserId);
+        }
+        
+        if (!result)
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Errore durante il salvataggio dell'evento.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            }); 
+        }
+        else
+        {
+            NavigationManager.NavigateTo(IdEdizione == 0 ? $"/ViewEventoFormativo/{IdProgrammaFormativo}" : "/");
+        }
+    }
+}

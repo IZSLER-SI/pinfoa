@@ -1,0 +1,83 @@
+﻿@page "/ViewEnteValidatore"
+@page "/ViewEnteValidatore/{Id:int}"
+
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject SweetAlertService SweetAlertService
+@inject IJSRuntime JSRuntime
+@inject ViewEnteValidatoreViewModel ViewModel
+
+<PageTitle>Dati Ente Validatore</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Dati Ente Validatore: @($"{ViewModel.EntiValidatori?.Denominazione}")</h2>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3>Ente Validatore</h3>
+                </RadzenText>
+                <div class="row align-content-center mb-3">
+                    <div class="col-md-4">
+                        <RadzenLabel Text="Ragione Sociale" />
+                        <RadzenTextBox Disabled="true" @bind-Value="ViewModel.EntiValidatori.Denominazione" class="w-100" />
+                    </div>
+                    <div class="col-md-4">
+                        <RadzenLabel Text="Codice Fiscale" />
+                        <RadzenTextBox Disabled="true" @bind-Value="ViewModel.EntiValidatori.CodiceFiscale" class="w-100" />
+                    </div>
+                    <div class="col-md-4">
+                        <RadzenLabel Text="Regioni in cui opera" />
+                        <RadzenTextBox Disabled="true" @bind-Value="ViewModel.EntiValidatori.Area" class="w-100" />
+                    </div>
+                </div>
+            </RadzenCard>
+        </div>
+        <div class="button-container">
+            <div class=" justify-content-end gap-2  d-flex flex-row my-5">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="() => GoBackPage()" />
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+    [Parameter] public int? Id { get; set; }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadModel(Id);
+    }
+
+    private async Task LoadModel(int? id)
+    {
+        try
+        {
+            await ViewModel.LoadEntiValidatori(mainLayout.UserId, id);
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError("{Ex}", ex);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+    
+    public async Task GoBackPage()
+    {
+        await JSRuntime.InvokeVoidAsync(GeneralUtils.BACK_HISTORY);
+    }
+}

@@ -1,0 +1,40 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject ProgrammaFormativoViewModel ViewModel
+@inject TooltipService TooltipService
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Intestazione</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Norma di riferimento" />
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.Norma.Valore)" class="fw-bold color-secondary"/>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Titolo" /><br/>
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.Titolo)" class="fw-bold color-secondary"/>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Tipologia di produzione" /><br/>
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.TipologiaProduzione)" class="fw-bold color-secondary"/>
+        </div>
+                
+        <div class="col-md-3 mb-3">
+            <RadzenLabel Text="Ruolo e mansione" /><br/>
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.RuoloDestinazione.Valore)" class="fw-bold color-secondary"/>
+        </div>
+        
+    </div>
+</div>
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+}

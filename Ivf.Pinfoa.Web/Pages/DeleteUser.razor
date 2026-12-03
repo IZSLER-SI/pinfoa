@@ -1,0 +1,66 @@
+@page "/deleteUser"
+
+@using Ivf.Pinfoa.Web.Models.DTO
+@using System.Security.Claims
+@using Ivf.Pinfoa.Data.Model
+@using Microsoft.AspNetCore.Identity
+
+@inject DialogService dialog
+@inject NavigationManager NavigationManager
+
+<div>
+    <p>
+        Sei sicuro di voler eliminare l'utente?
+    </p>
+    
+    @if (canDelete)
+    {
+        <p>
+            Eliminando l'utente verrà eliminato anche l'ente formatore associato.
+        </p>
+    }
+    
+    <div class="d-flex flex-row align-items-center gap-3 mt-1">
+        <RadzenSwitch @bind-Value=deleteUser InputAttributes="@(new Dictionary<string, object>() { { "aria-label", "Switch value" } })" />
+        <div>
+            @(deleteUser ? "Si" : "No")
+        </div>
+    </div>
+    
+    <div class="d-flex flex-row justify-content-end gap-2 mt-5">
+        <RadzenButton Text="Annulla" Click="@(() => Close())" class="d-flex bg-tertiary color-secondary"/>
+        <RadzenButton Text="Conferma" Click="@(() => ConfirmDeleteUser())" class="d-flex" disabled="@(!deleteUser)"/>
+    </div>
+</div>
+
+
+@code {
+    [Parameter]
+    public DtoUser model { get; set; }
+    
+    [Parameter]
+    public ClaimsPrincipal user { get; set; }
+    [Parameter]
+    public SignInManager<ApplicationUser> SignInManager { get; set; }
+    
+    private bool deleteUser;
+    private bool canDelete;
+
+    private void Close()
+    {
+        dialog.Close();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        canDelete = await model.CanDeleteEnteFormatore(user);
+    }
+    
+    private async void ConfirmDeleteUser()
+    {
+        var delete  = await model.Delete(user);
+        if (!delete) return;
+        dialog.Close();
+        NavigationManager.NavigateTo("/identity/account/logout", true);
+    }
+}

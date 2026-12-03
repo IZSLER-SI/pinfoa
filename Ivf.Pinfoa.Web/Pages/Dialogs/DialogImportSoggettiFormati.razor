@@ -1,0 +1,201 @@
+@page "/DialogImportSoggettiFormati/{IdEvento:int}/{UserId}"
+
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.ViewModels
+@using Newtonsoft.Json
+@using SweetAlert.Blazor
+
+@inject SweetAlertService SweetAlertService
+@inject BaseViewModel ViewModel
+@inject DialogService DialogService
+@inject TooltipService TooltipService
+
+<div class="model">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Caricamento soggetti formati</h3>
+    </RadzenText>
+
+    <div class="row align-content-center mb-3">
+        <div class="col-md-9">
+            <RadzenLabel Text="Indicazioni:" /><br/>
+            <RadzenLabel Text="- File in formato CSV con separatore di caratteri 'punto e virgola' (';');"/><br/>
+            <RadzenLabel Text="- Dimensione massima del file: 3MB;"/><br/>
+            <RadzenLabel Text="- Le colonne all'interno del file devono riportare, nell'esatta sequenza codice fiscale, nome, cognome e data di superamento del corso (in formato dd/mm/yyyy)."/><br/>
+            <RadzenLabel Text="Qui a fianco è possibile scaricare un file CSV d'esempio."/><br/>
+        </div>
+        <div class="col-md-3">
+            <a href="@("/download/file/Allegati>esempio_soggetti_formati.csv")" target="_blank">
+                <img @ref="imgElement" class="icon-button" src="/img/csv.png" style="width: 15%" alt="Example CSV" @onmouseover="@(args => ShowTooltipCsv(imgElement, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }))" />
+            </a>
+        </div>
+        <div class="col-md-12">
+            <RadzenUpload Url="@($"upload/programmaFormativo/{IdEvento}/{_uuidgenerate}/{UserId}")" Complete=@OnComplete ChooseText="File" @ref="_upload" Progress="@OnProgress" class="w-100" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})" />
+        </div>
+    </div>
+</div>
+
+@if (_esitoOperazione ?? false)
+{
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Inseriti</h3>
+        </RadzenText>
+
+        <RadzenDataGrid AllowPaging="true" PageSize="5" Data="_soggettiFormatiInseriti" TItem="SoggettiFormatiCsv" ColumnWidth="200px">
+            <Columns>
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="CodiceFiscale" Title="Codice Fiscale" />
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="Nome" Title="Nome" />
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="Cognome" Title="Cognome" />
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="DataSuperamentoCorso" FormatString="{0:dd/MM/yyyy}" Title="Data Superamento Corso" />
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Non inseriti</h3>
+        </RadzenText>
+
+        <RadzenDataGrid AllowPaging="true" PageSize="5" Data="_soggettiFormatiErrore" TItem="SoggettiFormatiCsv" ColumnWidth="200px">
+            <Columns>
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="CodiceFiscale" Title="Codice Fiscale" />
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="Nome" Title="Nome" />
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="Cognome" Title="Cognome" />
+                <RadzenDataGridColumn TItem="SoggettiFormatiCsv" Property="DataSuperamentoCorso" FormatString="{0:dd/MM/yyyy}" Title="Data Superamento Corso" />
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+}
+
+<div class="d-flex justify-content-end mt-3">
+    <RadzenButton Text="Chiudi" ButtonStyle="ButtonStyle.Light" Click="CloseModal" />
+</div>
+
+@code {
+    [Parameter] public required int IdEvento { get; set; }
+    [Parameter] public required string UserId { get; set; }
+
+    bool? _esitoOperazione = false;
+    int esitoControllo = 0;
+    string _uuidgenerate = Guid.NewGuid().ToString();
+    RadzenUpload? _upload;
+    ElementReference imgElement;
+
+    List<SoggettiFormatiCsv> _soggettiFormatiInseriti = [];
+    List<SoggettiFormatiCsv> _soggettiFormatiErrore = [];
+
+    void ShowTooltipCsv(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "File CSV d'esempio per importazione", options);
+
+    void OnProgress(UploadProgressArgs args)
+    {
+        esitoControllo = 0;
+        var file = args.Files.First();
+        var extensionWithDot = Path.GetExtension(file.Name);
+        var extensionWithoutDot = extensionWithDot.TrimStart('.').ToUpper();
+        var extensionAllowed = new List<string> { "CSV" };
+        if (!extensionAllowed.Contains(extensionWithoutDot))
+        {
+            esitoControllo = 1;
+            /*SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = @"Il formato del file non è ammesso.
+                        Formati consentiti: " + string.Join(", ", extensionAllowed),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });*/
+            //_upload!.ClearFiles();
+        }
+
+        var maxSizeInBytesString = ViewModel.GetAllDzGeneric(DzType.MAXDIMALL).First().Codice;
+        var maxSizeInBytes = (long)Convert.ToDouble(maxSizeInBytesString);
+
+        if (esitoControllo == 0 && file.Size > maxSizeInBytes)
+        {
+            esitoControllo = 2;
+        }
+        if(esitoControllo == 0)
+        {
+            return;
+        }
+        else if(esitoControllo == 1)
+        {
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = @"Il formato del file non è ammesso.
+                        Formati consentiti: " + string.Join(", ", extensionAllowed),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+        else
+        {
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = "Il file è troppo grande, il limite massimo è 3MB",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+        _upload!.ClearFiles();
+    }
+
+    void OnComplete(UploadCompleteEventArgs args)
+    {
+        if(esitoControllo == 0)
+        {    
+        var response = args.RawResponse;
+        try
+        {
+            var soggettiFormatiCsv = JsonConvert.DeserializeObject<List<SoggettiFormatiCsv>>(response);
+            if (soggettiFormatiCsv != null)
+            {
+                foreach (var soggettiFormati in soggettiFormatiCsv)
+                {
+                    switch (soggettiFormati.Esito)
+                    {
+                        case 0:
+                            _soggettiFormatiErrore.Add(soggettiFormati);
+                            break;
+                        case 1:
+                            _soggettiFormatiInseriti.Add(soggettiFormati);
+                            break;
+                    }
+                }
+                _esitoOperazione = true;
+            }
+            else
+            {
+                _esitoOperazione = false;
+                SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Import fallito",
+                    Text = "Import non andato a buon fine, verificare la corretta formattazione del file",
+                    DangerMode = true,
+                    Button = new { Text = "Chiudi" }
+                });
+            }
+            StateHasChanged();
+        }
+        catch (Exception e)
+        {
+            _esitoOperazione = false;
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore generico",
+                Text = e.Message,
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+        }
+    }
+
+    private void CloseModal()
+    {
+        DialogService.Close();
+    }
+}

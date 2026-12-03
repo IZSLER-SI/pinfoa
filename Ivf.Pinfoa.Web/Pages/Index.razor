@@ -1,0 +1,215 @@
+﻿@page "/"
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Services.Interfaces
+@using Ivf.Pinfoa.Web.Utility
+@inject NavigationManager NavigationManager
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IDestinatariService DestinatariService
+
+<PageTitle>Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</PageTitle>
+
+<style>
+
+    .column{
+        position: relative;
+        border-radius: 20px;
+        color: #FFF;
+        overflow: hidden;
+        text-align: center;
+    }   
+    
+    .column p, .column h2{
+        color: #FFF;
+        background-color: transparent;
+        backdrop-filter: blur(5px);
+        border-radius: 5px;
+        padding: 0 10px;
+        width: 100%;
+        max-width: 600px;
+    }
+    
+    .column h2{
+        text-shadow: #474747 1px 1px 4px;
+    }
+
+    /*.column h2{*/
+    /*    background-color: #4e5ecc;*/
+    /*    border-radius: 5px;*/
+    /*    padding: 5px 10px;*/
+    /*    color: #FFF;*/
+    /*}*/
+
+    .column img{
+        position:absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(.75);
+    }
+    
+    .courses-column {
+        flex: 70;
+        height: 50vh;
+    }
+    
+    .login-column {
+        flex: 30;
+        height: 50vh;
+    }
+    
+    .pinfoa-column {
+        flex: 70;
+        height: 40vh;
+    }
+    
+    .login-column-consultatori {
+        flex: 30;
+        height: 40vh;
+    }
+    
+    .z-100{
+        z-index: 1;
+    }
+    
+    /* mobile */
+    @@media (max-width: 768px) {
+        .column-mobile{
+            flex-direction: column !important;
+        }
+        
+        .courses-column, .login-column, .pinfoa-column, .login-column-consultatori{
+            height: auto;
+            min-height: 60vh;
+        }
+        
+        h2{
+            font-size: 1.5rem;
+        }
+        
+    }
+    
+</style>
+
+<div class="d-flex flex-column gap-4 mb-5 pb-5">
+    <div class="d-flex flex-row column-mobile gap-4">
+        <div class="column courses-column d-flex flex-column justify-content-center align-items-center p-5">
+            <img src="img/conferenza.jpg" alt=""/>
+            <h2 class="z-100">Cerca Eventi Formativi</h2>
+            <p class="z-100">
+                Accedi al catalogo degli eventi formativi disponibili. Seleziona la categoria e cerca.
+            </p>
+            <div class="d-flex flex-row column-mobile gap-2">
+                <RadzenStack Orientation="Orientation.Horizontal">
+                    <RadzenDropDown @bind-Value="selectedValue" Data="data" TextProperty="Valore" 
+                                    Style="width: 100%; max-width: 400px;" Name="DropDownBindValue" />
+                </RadzenStack>
+                <div>
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Cerca" Click="goToSearch"/>
+                </div>
+            </div>
+        </div>
+        <div class="column login-column d-flex flex-column justify-content-center align-items-center p-5">
+            <img src="img/cane-veterinario-femminile-di-controllo-con-lo-stetoscopio-in-clinica_23-2147928374.jpg" alt=""/>
+            <h2 class="z-100">Accedi all'Area Riservata</h2>
+            <p class="z-100">
+                Servizi dedicati ad enti formatori, ministero e regioni.
+            </p>
+            
+            @if(oldLogin)
+            {  
+                <a href="/LoginSpid">
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Accedi" />
+                </a>
+            }
+            else
+            {  
+                <a href="/LoginEnti">
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Accedi" />
+                </a>
+            } 
+        </div>
+    </div>
+    <div class="d-flex flex-row column-mobile gap-4">
+        <div class="column pinfoa-column d-flex flex-column justify-content-center align-items-center p-5">
+            <img src="img/ImmaginiUnite.png" alt=""/>
+            <h2 class="z-100">Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</h2>
+            <p class="z-100">
+                Approfondisci le finalità del progetto.
+            </p>
+            <a href="https://www.izsler.it/pinfoa/" target="_blank">
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Scopri" />
+            </a>
+
+        </div>
+        <div class="column login-column-consultatori d-flex flex-column justify-content-center align-items-center p-5">
+            <img src="img/AdobeStock_330546518.jpeg" alt=""/>
+            <h2 class="z-100">Accedi all'Area Riservata</h2>
+            <p class="z-100">
+                Servizi di consultazione.
+            </p>
+            @if(oldLogin)
+            {  
+                <a href="/LoginSpidConsultatori">
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Accedi" />
+                </a>
+            }
+            else
+            {  
+                <a href="/LoginConsultatori">
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Accedi" />
+                </a>
+            }   
+        </div>
+    </div>
+    
+    
+
+</div>
+
+@code 
+{
+    private dzDestinatariDTO selectedValue = new ();
+    private bool oldLogin = false;
+    private string? IdNorma { get; set; }
+    private IEnumerable<dzDestinatariDTO> data = new List<dzDestinatariDTO>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // get data from service
+        data = await DestinatariService.GetDestinatariAsync();
+        
+        // refill selectedValue with value contains OPERATORI in data
+        if (data.Any())
+        {
+            selectedValue = data.FirstOrDefault();
+        }
+        
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        
+        if (user.Identity!.IsAuthenticated)
+        {
+            NavigationManager.NavigateTo("/Home");
+        }
+        var oldLoginParam =  Environment.GetEnvironmentVariable(GeneralUtils.OLD_LOGIN);
+        oldLogin = oldLoginParam != null && oldLoginParam.ToUpper().Trim().Equals(GeneralUtils.TRUE_VALE);
+    }
+    
+    protected async Task goToSearch()
+    {
+        var storage = await LocalStorage.GetItemAsync<Search<ProgrammiFormativiBean>>(LocalStorageUtils.CERCAPROGRAMMIFORMATIVI);
+        if (storage != null)
+        {
+            storage.Fields = new();
+            storage.Fields.Destinatario = selectedValue.Codice;
+            storage.Fields.Stato = true;
+            storage.Fields.IdNorma = selectedValue.IdNorma;
+            storage.Values = new List<ProgrammiFormativiBean>();
+            await LocalStorage.SetItemAsync(LocalStorageUtils.CERCAPROGRAMMIFORMATIVI, storage);
+        }
+        NavigationManager.NavigateTo("/CercaEventiFormativi");
+    }
+}

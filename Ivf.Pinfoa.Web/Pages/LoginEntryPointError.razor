@@ -1,0 +1,104 @@
+﻿@page "/LoginEntryPointError"
+@inject NavigationManager NavigationManager
+
+<PageTitle>Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</PageTitle>
+
+<style>
+
+    .column{
+        position: relative;
+        border-radius: 20px;
+        color: #FFF;
+        overflow: hidden;
+        text-align: center;
+    }   
+    
+    .column p, .column h2{
+        color: #FFF;
+        background-color: transparent;
+        backdrop-filter: blur(5px);
+        border-radius: 5px;
+        padding: 0 10px;
+        width: 100%;
+        max-width: 600px;
+    }
+    
+    .column h2{
+        text-shadow: #474747 1px 1px 4px;
+    }
+
+    .column img{
+        position:absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(.75);
+    }
+    
+    .courses-column {
+        flex: 70;
+        height: 50vh;
+    }
+    
+    .login-column {
+        flex: 30;
+        height: 50vh;
+    }
+    
+    .pinfoa-column {
+        flex: 70;
+        height: 40vh;
+    }
+    
+    .login-column-consultatori {
+        flex: 30;
+        height: 40vh;
+    }
+    
+    .z-100{
+        z-index: 1;
+    }
+    
+    /* mobile */
+    @@media (max-width: 768px) {
+        .column-mobile{
+            flex-direction: column !important;
+        }
+        
+        .courses-column, .login-column, .pinfoa-column, .login-column-consultatori{
+            height: auto;
+            min-height: 60vh;
+        }
+        
+        h2{
+            font-size: 1.5rem;
+        }
+        
+    }
+    
+</style>
+<br>
+<div class="row login-spid">
+    <div class="container d-flex align-items-center flex-column">
+        <div class="row my-3">
+            <h2 class="text-center">Autenticazione su FASTID non riuscita... re indirizzamento in corso su home page</h2>
+        </div>
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+
+@code 
+{
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await Task.Delay(10000);
+        NavigationManager.NavigateTo("/");
+    }
+}

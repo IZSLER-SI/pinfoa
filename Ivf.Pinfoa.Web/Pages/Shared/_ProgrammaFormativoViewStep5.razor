@@ -1,0 +1,135 @@
+﻿@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject BaseViewModel ViewModel
+
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dettaglio Svolgimento</h3>
+    </RadzenText>
+    
+    @if (Model.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+    {
+        <div class="row align-content-center">
+            @if (Model.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+            {
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Area di svolgimento"/>
+                    <br/>
+                    <RadzenLabel class="fw-bold color-secondary" Text="@(Model.Step4ProgrammaFormativo.AreaCompetenza.FirstOrDefault()?.Valore)"/>
+                </div>
+            }
+            else
+            {
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Area di svolgimento"/>
+                    <br/>
+                    <RadzenLabel Text="@GeneralUtils.LABEL_NAZIONALE" class="fw-bold color-secondary"/>
+                </div>
+            }
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Numero Max partecipanti" /><br/>
+                <RadzenLabel Text="@(Model.Step4ProgrammaFormativo.MaxPartecipanti.ToString())" class="fw-bold color-secondary"/>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Data evento" />
+                <br />
+                <RadzenLabel class="fw-bold color-secondary"
+                             Text="@(Model.Step4ProgrammaFormativo.InizioEvento.Date == Model.Step4ProgrammaFormativo.FineEvento.Date ?
+                                       $"Il {Model.Step4ProgrammaFormativo.InizioEvento:dd/MM/yyyy} ({Model.Step4ProgrammaFormativo.InizioEvento:HH:mm} - {Model.Step4ProgrammaFormativo.FineEvento:HH:mm})" :
+                                       $"Dal {Model.Step4ProgrammaFormativo.InizioEvento:dd/MM/yyyy} ({Model.Step4ProgrammaFormativo.InizioEvento:HH:mm}) al {Model.Step4ProgrammaFormativo.FineEvento:dd/MM/yyyy} ({Model.Step4ProgrammaFormativo.FineEvento:HH:mm})")" 
+                />
+            </div>
+            
+        </div>
+        
+        <div class="row align-content-center">
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Denominazione sede svolgimento" /><br/>
+                 <RadzenLabel Text="@(Model.Step5ProgrammaFormativo.DenominazioneSede)" class="fw-bold color-secondary"/>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Indirizzo sede svolgimento" /><br/>
+                <RadzenLabel Text="@(Model.Step5ProgrammaFormativo.Indirizzo.Indirizzo)" class="fw-bold color-secondary"/>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Civico" /><br/>
+                <RadzenLabel Text="@(Model.Step5ProgrammaFormativo.Indirizzo.Civico)" class="fw-bold color-secondary"/>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Provincia" /><br/>
+                <RadzenLabel Text="@(Province.FirstOrDefault(x => x.Codice == Model.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia)?.Valore)" 
+                             class="fw-bold color-secondary"/>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Comune" /><br/>
+                <RadzenLabel Text="@(Comuni.FirstOrDefault(x => x.Codice == Model.Step5ProgrammaFormativo.Indirizzo.Comune)?.Valore)" 
+                                             class="fw-bold color-secondary"/>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Cap" /><br/>
+                <RadzenLabel Text="@(Model.Step5ProgrammaFormativo.Indirizzo.Cap)" class="fw-bold color-secondary"/>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row align-content-center">
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Numero Max partecipanti" /><br/>
+                <RadzenLabel Text="@(Model.Step4ProgrammaFormativo.MaxPartecipanti.ToString())" class="fw-bold color-secondary"/>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Data evento" />
+                <br />
+                <RadzenLabel class="fw-bold color-secondary"
+                             Text="@(Model.Step4ProgrammaFormativo.InizioEvento.Date == Model.Step4ProgrammaFormativo.FineEvento.Date ?
+                                       $"Il {Model.Step4ProgrammaFormativo.InizioEvento:dd/MM/yyyy} ({Model.Step4ProgrammaFormativo.InizioEvento:HH:mm} - {Model.Step4ProgrammaFormativo.FineEvento:HH:mm})" :
+                                       $"Dal {Model.Step4ProgrammaFormativo.InizioEvento:dd/MM/yyyy} ({Model.Step4ProgrammaFormativo.InizioEvento:HH:mm}) al {Model.Step4ProgrammaFormativo.FineEvento:dd/MM/yyyy} ({Model.Step4ProgrammaFormativo.FineEvento:HH:mm})")"
+                />
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Link Formazione A Distanza"/><br/>
+                <RadzenLabel Text="@(Model.Step5ProgrammaFormativo.Url)" class="fw-bold color-secondary"/>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+
+    public IEnumerable<dzGenericDTO> Province { get; set; } = new List<dzGenericDTO>();
+    public IEnumerable<dzGenericDTO> Comuni { get; set; } = new List<dzGenericDTO>();
+    
+    protected override async Task OnInitializedAsync()
+    {
+        if (Model.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+        {
+            Province = await ViewModel.GetProvince(Model.Step4ProgrammaFormativo.AreaCompetenza.Last().Codice);
+            if (Model.Step5ProgrammaFormativo.Indirizzo != null)
+            {
+                if (!string.IsNullOrEmpty(Model.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia))
+                {
+                    await ProvinciaSelected();
+                }
+            }
+        }
+    }  
+    
+    public async Task ProvinciaSelected()
+    {
+        Comuni = await ViewModel.GetComuni(Model.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia!);
+    }
+}

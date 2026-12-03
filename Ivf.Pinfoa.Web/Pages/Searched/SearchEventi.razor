@@ -1,0 +1,549 @@
+﻿@inject Microsoft.AspNetCore.Components.NavigationManager navigationManager
+
+@page "/SearchEventi"
+@page "/SearchEventi/{validare}"
+
+@using BlazorDownloadFile
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Controllers
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using SweetAlert.Blazor
+@* @attribute [Authorize(Roles = "Amministratore,AMMINISTRATORE,Segreteria,Tutor,Coordinatore")] *@
+@inject NavigationManager NavigationManager
+@inject TooltipService TooltipService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SearchEventiViewModel ViewModel
+@inject SweetAlertService SweetAlertService
+@inject ExportController Service
+@inject IBlazorDownloadFileService DownloadFileService
+@inject DialogService Dialog
+@inject IJSRuntime JSRuntime
+
+<PageTitle>@_title</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">@_title</h2>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+                
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Titolo" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.Titolo" class="w-100" />
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Data Inizio" />
+                        <RadzenDatePicker TValue="DateTime?" @bind-Value="ViewModel.Search.Fields!.Inizio" class="w-100" />
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Data Fine" />
+                        <RadzenDatePicker TValue="DateTime?" @bind-Value="ViewModel.Search.Fields!.Fine" class="w-100" />
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Codice Fiscale Ente Formatore" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.CodiceFiscaleEnteFormatore" class="w-100" />                    
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Destinatario" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.Destinatario" Data="@(ViewModel.GetAllDzGeneric(DzType.RUODESTFOR, true))" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownDestinatario"
+                                        Placeholder="Seleziona destinatario" AllowVirtualization="true" class="w-100"/>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Gruppo Animali" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.GruppoAnimale" Data="@(ViewModel.GetAllDzGeneric(DzType.GRPANIMALE, true))" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownGruppo"
+                                        Placeholder="Seleziona gruppo animale" AllowVirtualization="true" class="w-100"/>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Ente Responsabile per la validazione" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.Aree" Data="@(ViewModel.ListAree)" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownRegion"
+                                        Placeholder="Seleziona regione/provincia autonoma" AllowVirtualization="true" class="w-100"/>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Norma" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.IdNorma" Data="@(ViewModel.GetNorme())"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownMetDid"
+                                        Placeholder="Seleziona Norma" AllowVirtualization="true" class="w-100"/>
+                    </div>
+                    
+                    @if (ViewModel.ShowElements)
+                    {
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Stato Evento" />
+                            <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.StatoEvento" Data="@(ViewModel.GetStatiAmmessi())" 
+                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                            FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                            TextProperty="Valore" ValueProperty="Codice" Name="DropDownStatoEvento"
+                                            Placeholder="Seleziona stato evento" AllowVirtualization="true" class="w-100"/>
+                        </div>
+                        @if (MainLayout.isAmministratore)
+                        {
+                            <div class="col-md-4 mb-3">
+                                <RadzenLabel Text="Stato Attivo" />
+                                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.StatoString" Data="@(GeneralUtils.ELEMENTSSTATOATTIVODROPDOWN)" 
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                                FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownStatoAttivo"
+                                                Placeholder="Seleziona stato attivo" AllowVirtualization="true" class="w-100"/>
+                            </div>
+                        }
+                    }
+                </div>
+                
+                <div class="button-container">
+                    <pr />
+                    <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Pulisci" Click="() => Clear()" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Ricerca" Click="() => Cerca()" />
+                    </div>
+                </div>
+            </RadzenCard>
+            
+            <RadzenCard Class="step-container" Visible="@(ViewModel.ShowResults)">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+
+                <RadzenButton Text="Export XLS" Icon="grid_on" Click="@(args => Export("excel"))" class="mb-4 me-2" />
+                <RadzenButton Text="Export CSV" Icon="wrap_text" Click="@(args => Export("csv"))" class="mb-4" />
+                <RadzenDataGrid @ref="_grid" AllowPaging="true" PageSize="5" Data="ViewModel.Search.Values"  TItem="EventiBean" AllowSorting="true">
+                    <EmptyTemplate>
+                        <p style="color: lightgrey; font-size: 24px; text-align: center; margin: 2rem;">Nessun Evento Formativo trovato</p>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="EventiBean" Property="NormaBreve" Title="NORMA" MinWidth="170px" />
+                        <RadzenDataGridColumn TItem="EventiBean" Property="Titolo" Title="TITOLO" MinWidth="170px">
+                            <Template Context="data">
+                                <p style="white-space:pre-wrap">@data.Titolo</p>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="EventiBean" Property="Inizio" Title="DATA INIZIO - FINE" MinWidth="170px">
+                            <Template Context="data">
+                                @(data.Inizio.HasValue ? data.Inizio.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty)<BR/>
+                                @(data.Fine.HasValue ? data.Fine.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty)
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="EventiBean" Property="NomeEnteFormatore" Title="NOME ENTE FORMATORE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="EventiBean" Property="Destinatario" Title="DESTINATARIO" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="EventiBean" Property="GruppoAnimale" Title="GRUPPO ANIMALE" MinWidth="170px"/>
+                        @if (ViewModel.ShowElements)
+                        {
+                            <RadzenDataGridColumn TItem="EventiBean" Property="StatoEventoDesc" Title="STATO EVENTO"/>
+                        }
+                        <RadzenDataGridColumn TItem="EventiBean" Title="AZIONI" Width="305px">
+                            <Template Context="data">
+                                <RadzenButton MouseEnter="@(args => ShowTooltipView(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="async () => await ShowEdizione(data.IdPf)" Icon="visibility" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                <RadzenButton MouseEnter="@(args => ShowTooltipLocandina(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="() => ShowLocandina(data.LocandinaPath)" Icon="download" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                @if (MainLayout.isAmministratore)
+                                {
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipEdit(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="async () => await EditEdizione(data.IdPf)" Icon="manage_accounts" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                    if (data.StatoEvento.Equals("2"))
+                                    {
+                                        <RadzenButton MouseEnter="@(args => ShowTooltipInfoValidazione(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }, data.Aree))" Icon="info" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                    }
+                                }
+                                else if (MainLayout.isOperatoreIzsler && data.StatoEvento.Equals("2"))
+                                {
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipInfoValidazione(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }, data.Aree))" Icon="info" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                }
+                                @if (data.StatoEvento.Equals("2") && (MainLayout.isAmministratore || (MainLayout.isEnteValidatore && MainLayout.AreePertinenzaUtente.Any(apu => data.AreeCode.Split(",").Contains(apu)))))
+                                {
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipValida(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="async () => await ConfirmDialog(data.IdPf, 9, data.Titolo, null)" Icon="verified" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipRespingi(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="() => ShowInlineDialog(data.IdPf, 12, data.Titolo)" Icon="cancel_presentation" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipIntegrazione(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="() => ShowInlineDialog(data.IdPf, 11, data.Titolo)" Icon="help_center" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                }
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout? MainLayout { get; set; }
+    [Parameter] public string? Validare { get; set; }
+    RadzenDataGrid<EventiBean> _grid;
+    
+    string _title = "Ricerca Eventi Formativi";
+    string _note = "";
+    void ShowTooltipView(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza Evento", options);
+    void ShowTooltipLocandina(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza Locandina", options);
+    void ShowTooltipEdit(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Modifica Evento", options);
+    void ShowTooltipValida(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Valida Evento", options);
+    void ShowTooltipRespingi(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Respingi Evento", options);
+    void ShowTooltipIntegrazione(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Richiedi integrazione per Evento", options);
+    void ShowTooltipInfoValidazione(ElementReference elementReference, TooltipOptions options, string msg) => TooltipService.Open(elementReference, "Ente validatore : "+msg, options);
+    
+    protected override void OnInitialized()
+    {
+        ViewModel.ShowElements = true;
+        if (!MainLayout.isAmministratore)
+        {
+            ViewModel.Search.Fields.Stato = true;
+            ViewModel.Search.Fields.StatoString = GeneralUtils.COD_ATTIVO_S;
+        }
+        else
+        {
+            ViewModel.Search.Fields.StatoString = string.Empty;
+        }
+        if(MainLayout.isEnteValidatore)
+        {
+            ViewModel.ListAree.RemoveAll(item => !MainLayout.AreePertinenzaUtente.Any(apu => item.Codice == apu));
+            if (ViewModel.ListAree.Count == 1)
+            {
+                ViewModel.Search.Fields!.Aree = ViewModel.ListAree.First().Codice;
+            }
+        }  
+        if (!string.IsNullOrEmpty(Validare) && Validare.Equals("2"))
+        {  
+            ViewModel.ShowElements = false;
+            _title = "Eventi Formativi da Validare";
+            ViewModel.Search.Fields ??= new();
+            ViewModel.Search.Fields.Stato = true;
+            ViewModel.Search.Fields.StatoString = GeneralUtils.COD_ATTIVO_S;
+            ViewModel.Search.Fields.StatoEvento = "2";
+            ViewModel.ShowResults = true;
+            ViewModel.Search.Values = ViewModel.FindEventi(ViewModel.Search.Fields!);
+        }
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var storage =  await LocalStorage.GetItemAsync<Search<EventiBean>>(LocalStorageUtils.SEARCHEVENTI);
+            if (storage != null)
+            {
+                ViewModel.Search = storage;
+                if (ViewModel.Search.Values != null)
+                {
+                    ViewModel.ShowResults = ViewModel.Search.Values.Any();
+                }
+                StateHasChanged();
+                await _grid.GoToPage(ViewModel.Search.Page);
+            }
+        }
+    }
+    
+    private async Task Cerca()
+    {
+        if (MainLayout != null)
+        {
+            MainLayout.ToggleLoading(true);
+        }
+        if (!MainLayout.isAmministratore)
+        {
+            ViewModel.Search.Fields.StatoString = "true";
+        }
+        
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI);
+        ViewModel.ShowResults = true;
+        ViewModel.Search.Values = ViewModel.FindEventi(ViewModel.Search.Fields!);
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCHEVENTI, ViewModel.Search);
+
+        StateHasChanged();
+        _grid.CurrentPage = ViewModel.Search.Page;
+        StateHasChanged();
+        
+        MainLayout.ToggleLoading(false);
+    }
+    
+    private async Task Clear()
+    {
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI);
+        ViewModel.ShowResults = false;
+        ViewModel.Search.Values = new ();
+        ViewModel.Search.Fields = new ();
+        if (!MainLayout.isAmministratore)
+        {
+            ViewModel.Search.Fields.Stato = true;
+            ViewModel.Search.Fields.StatoString = GeneralUtils.COD_ATTIVO_S;
+        }
+        else
+        {
+            ViewModel.Search.Fields.StatoString = string.Empty;
+        }
+        
+        if(MainLayout.isEnteValidatore)
+        {
+            ViewModel.ListAree.RemoveAll(item => !MainLayout.AreePertinenzaUtente.Any(apu => item.Codice == apu));
+            if (ViewModel.ListAree.Count == 1)
+            {
+                ViewModel.Search.Fields!.Aree = ViewModel.ListAree.First().Codice;
+            }
+        }  
+        StateHasChanged();
+    }
+    
+    async Task ShowEdizione(int id)
+    {
+        if (MainLayout != null)
+        {
+            ViewModel.Search.Page = _grid.CurrentPage;
+            await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI);
+            await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCHEVENTI, ViewModel.Search);
+
+            MainLayout.ToggleLoading(true);
+            navigationManager.LocationChanged += OnNavigate;
+            NavigationManager.NavigateTo($"/ViewEventoFormativo/{id}");
+        }
+    }
+    
+    async Task EditEdizione(int id)
+    {
+        if (MainLayout != null)
+        {
+            ViewModel.Search.Page = _grid.CurrentPage;
+            await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI);
+            await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCHEVENTI, ViewModel.Search);
+
+
+            MainLayout.ToggleLoading(true);
+            navigationManager.LocationChanged += OnNavigate;
+            NavigationManager.NavigateTo($"/registrationProgrammaFormativo/{id}");
+        }
+    }
+    
+    private void OnNavigate(object sender, LocationChangedEventArgs e)
+    {
+        navigationManager.LocationChanged -= OnNavigate;
+        if (MainLayout != null)
+        {
+            MainLayout.ToggleLoading(false);
+        }
+    }
+
+    async Task ShowLocandina(string path)
+    {
+        if (string.IsNullOrEmpty(path) || path.Equals("null"))
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Locandina non presente",
+                DangerMode = true
+            });
+            return;
+        }
+        await JSRuntime.InvokeVoidAsync("window.open", "/download/file/" + path, "_blank");
+    }
+    
+    private async Task Export(string type)
+    {
+        IQueryable data = (from eventiBean in _grid.View
+            select new
+            {
+                TITOLO = eventiBean.Titolo,
+                NORMA = eventiBean.Norma,
+                DATA_INIZIO_FINE = (eventiBean.Inizio.HasValue ? eventiBean.Inizio.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty) + " - " +
+                (eventiBean.Fine.HasValue ? eventiBean.Fine.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty),
+                NOME_ENTE_FORMATORE = eventiBean.NomeEnteFormatore,
+                DESTINATARIO = eventiBean.Destinatario,
+                GRUPPO_ANIMALE = eventiBean.GruppoAnimale,
+                ENTE_VALIDATORE = eventiBean.Aree
+            }).AsQueryable();
+
+        if (ViewModel.ShowElements)
+        {
+            data = (from eventiBean in _grid.View
+                select new
+                {
+                    TITOLO = eventiBean.Titolo,
+                    DATA_INIZIO_FINE = (eventiBean.Inizio.HasValue ? eventiBean.Inizio.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty) + " - " +
+                                       (eventiBean.Fine.HasValue ? eventiBean.Fine.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty),
+                    NOME_ENTE_FORMATORE = eventiBean.NomeEnteFormatore,
+                    DESTINATARIO = eventiBean.Destinatario,
+                    GRUPPO_ANIMALE = eventiBean.GruppoAnimale,
+                    STATO_EVENTO = eventiBean.StatoEventoDesc,
+                    ENTE_VALIDATORE = eventiBean.Aree
+                }).AsQueryable();
+        }
+        
+        var fs = type switch
+        {
+            "excel" => Service.ToExcel(data),
+            "csv" => Service.ToCSV(data)
+        };
+        
+        var fileName = type switch
+        {
+            "excel" => $"EventiFormativi_{GeneralUtils.getTimeString(DateTime.Now)}.xlsx",
+            "csv" => $"EventiFormativi_{GeneralUtils.getTimeString(DateTime.Now)}.csv"
+        };
+        
+        await DownloadFileService.DownloadFile(fileName, fs.FileStream, null);
+    }
+
+    async Task ShowInlineDialog(int idProgrammaFormato, int status, string titoloEdizione)
+    {
+        _note = string.Empty;
+        var subText = string.Empty;
+        if(status == 11)
+        {
+            subText = "la richiesta di integrazione";
+        }
+        if(status == 12)
+        {
+            subText = "il respingimento";
+        } 
+        await Dialog.OpenAsync("Inserimento note aggiuntive per " +subText, ds =>
+            @<RadzenStack Gap="1.5rem">
+                <RadzenLabel Text="Note (inserire almeno 20 caratteri)" />
+                <RadzenTextArea @bind-Value="_note" class="w-100" />
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center">
+                        <RadzenButton Text="Ok" Click="async () =>  await ConfirmDialog(idProgrammaFormato, status,titoloEdizione, ds)" Style="width: 80px;" />
+                        <RadzenButton Text="Annulla" Click="() => ds.Close(false)" ButtonStyle="ButtonStyle.Light" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenStack>);
+    }
+
+    
+    async Task ConfirmDialog(int idProgrammaFormato,int status, string titoloEdizione, DialogService? ds)
+    {
+        var titolo = string.Empty;
+        var messaggio = string.Empty;
+        if(status == 9)
+        {
+            titolo = "Validazione Evento Formativo";
+            messaggio = "Si vuole procedere alla validazione dell'evento formativo " + titoloEdizione + ".  \n\r Confermare?";
+        }
+        else if(status == 11)
+        {
+            titolo = "Richiesta Integrazione Evento Formativo";
+            messaggio = @"Si vuole procedere alla richiesta di integrazione dati riguardante l'evento formativo " + titoloEdizione + ".  \n\r Confermare?";
+        }
+        else if(status == 12)
+        {
+            titolo = "Respingimento Evento Formativo";
+            messaggio = @"Si vuole procedere al respingimento dell'evento formativo " + titoloEdizione + ". \n\r Confermare?";
+        }
+        if(status != 9)
+        {
+            if (_note.Trim().Length < 20)
+            {
+                var subText = string.Empty;
+                if(status == 11)
+                {
+                    subText = "la richiesta di integrazione";
+                }
+                if(status == 12)
+                {
+                    subText = "il respingimento";
+                } 
+                await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Errore",
+                    Text = "Inserire un testo di almeno 20 caratteri per motivare " + subText,
+                    DangerMode = true
+                });
+                return;
+            }
+        }
+        var result = await Dialog.Confirm(messaggio, titolo, new ConfirmOptions() { CancelButtonText = "No",  OkButtonText = "Si"});
+        if (result ?? false)
+        {
+            bool esitoAggiornamento;
+            if (ds != null)
+            {
+                if (_note.Trim().Length < 20)
+                {
+                    var subText = string.Empty;
+                    if(status == 11)
+                    {
+                        subText = "la richiesta di integrazione";
+                    }
+                    if(status == 12)
+                    {
+                        subText = "il respingimento";
+                    } 
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Inserire un testo di almeno 20 caratteri per motivare " + subText,
+                        DangerMode = true
+                    });
+                    return;
+                }
+                esitoAggiornamento = await ViewModel.AggiornamentoStato(idProgrammaFormato,status,MainLayout.UserId , _note);
+                if (esitoAggiornamento)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = titolo,
+                        Text = "Operazione effettuata con successo",
+                        DangerMode = true
+                    });
+                }
+                else
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Errore durante l'aggiornamento dello stato dell'evento",
+                        DangerMode = true
+                    });
+                }
+                ds.Close(true);
+            }
+            else
+            {
+                esitoAggiornamento = await ViewModel.AggiornamentoStato(idProgrammaFormato,status,MainLayout.UserId, null);
+                if (esitoAggiornamento)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = titolo,
+                        Text = "Evento Formativo validato con successo",
+                        DangerMode = true
+                    });
+                }
+                else
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Errore durante la validazione dell'evento",
+                        DangerMode = true
+                    });
+                }
+            }
+            if (esitoAggiornamento)
+            {
+                ViewModel.Search.Page = _grid.CurrentPage;
+                await Cerca();
+            }
+        }
+    }
+}

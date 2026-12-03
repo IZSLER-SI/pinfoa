@@ -1,0 +1,70 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject ProgrammaFormativoViewModel ViewModel
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Responsabile Scientifico - Coordinatore del corso</h3>
+    </RadzenText>
+    
+    <_Docente Docente="Model.Step3ProgrammaFormativo.Responsabile" Type="0" ReadOnly="ReadOnly"/>
+    
+</div>
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dati Esame</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Tipologia Verifica Finale" />
+            <RadzenDropDown Data="TipologiaVerificaFinale" @bind-Value="Model.Step3ProgrammaFormativo.TipologiaVerificaFinale"
+                            TextProperty="Valore" class="w-100" Disabled="ReadOnly" />
+        </div>
+    </div>
+</div>
+
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = false;
+    
+    private RadzenUpload? _upload;
+    private string  _uuidgenerate = Guid.NewGuid().ToString();
+    private IEnumerable<dzGenericDTO> TipologiaVerificaFinale { get; set; } = new List<dzGenericDTO>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        TipologiaVerificaFinale = ViewModel.GetAllDzGeneric(DzType.TP_VER_FIN);
+        StateHasChanged();
+    }
+
+    private void AddDocente()
+    {
+        Model.Step3ProgrammaFormativo.Docenti.Add(new Docente());
+    }
+    
+    private void RemoveDocente(Docente docente)
+    {
+        Model.Step3ProgrammaFormativo.Docenti.Remove(docente);
+    }
+
+    void OnProgress(UploadProgressArgs args)
+    {
+        if (args.Progress == 100)
+        {
+            Model.Step3ProgrammaFormativo.Allegato = new Allegati()
+            {
+                NomeFile = args.Files.First().Name,
+                Formato = Path.GetExtension(args.Files.First().Name),
+                Endpoint = $"{GeneralUtils.PATHFOLDERALLEGATI}/{_uuidgenerate}/" + args.Files.First().Name,
+                CodiceTipoAllegato = GeneralUtils.CODICEDOCUMENTOPF
+            };
+        }
+    }
+}

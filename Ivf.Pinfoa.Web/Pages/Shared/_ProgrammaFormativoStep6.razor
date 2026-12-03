@@ -1,0 +1,379 @@
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Utility
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.ViewModels
+@inject SweetAlertService SweetAlertService
+@inject NavigationManager NavigationManager
+@inject RegistrationProgrammaFormativoViewModel ViewModel
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dati Segreteria</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Email segreteria" />
+            <RadzenTextBox MaxLength="100" @bind-Value="Model.Step6ProgrammaFormativo.Email"  class="w-100" Disabled="ReadOnly" />
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Telefono segreteria" />
+            <RadzenTextBox MaxLength="100" @bind-Value="Model.Step6ProgrammaFormativo.Telefono" class="w-100" Disabled="ReadOnly" />
+        </div>
+        
+        @if (ReadOnly)
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Locandina Evento Formativo" /><br/>
+                @if (Model.Step6ProgrammaFormativo.Allegato != null)
+                {
+                    <a href="@("/download/file/" + Model.Step6ProgrammaFormativo.Allegato?.Endpoint.Replace("/", ">"))" target="_blank">@(Model.Step6ProgrammaFormativo.Allegato.NomeFile)</a>
+                }
+            </div>
+        }
+        else
+        {
+            @if (Model.Step6ProgrammaFormativo.Allegato == null)
+            {
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Locandina Evento Formativo (solo formato PDF - max 3MB)" />
+                    <RadzenUpload ChooseText="File" @ref="_upload" Auto="false" Url="@($"upload/file/{_uuidgenerate}")" Accept="application/pdf" Progress=@(args => OnProgress(args)) class="w-100" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})"></RadzenUpload>
+                    <RadzenButton Text="Upload" Click="@(_ => _upload!.Upload())" />
+                </div>
+            }
+            else
+            {
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Locandina Evento Formativo" /><br/>
+                    <a href="@("/download/file/" + Model.Step6ProgrammaFormativo.Allegato.Endpoint.Replace("/", ">"))" target="_blank">@(Model.Step6ProgrammaFormativo.Allegato.NomeFile)</a>
+                    <RadzenButton Icon="close" Click="@(_ => RemoveAllegato())" />
+                </div>
+            }
+        }
+    </div>
+    
+    @if (!ReadOnly)
+    {
+        <br/>
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Elenco Docenti</h3>
+        </RadzenText>
+        <div class="row align-content-center">
+            <div class="col-md-12 mb-3">
+                <RadzenDataGrid @ref="_grid" AllowRowSelectOnRowClick="@_allowRowSelectOnRowClick" AllowFiltering="true" 
+                                FilterPopupRenderMode="PopupRenderMode.OnDemand" AllowPaging="true" PageSize="10"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
+                                AllowSorting="true" Data="Model.Step6ProgrammaFormativo.DocentiSelezionati.Where(d => d.StatoAttivo).OrderBy(x => x.Cognome).ThenBy(x => x.Nome)" TItem="Docente"
+                                Value="Model.Step6ProgrammaFormativo.DocentiSelezionati.Where(d => d.StatoAttivo).ToList()">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="Docente" Property="Nome" Title="Nome" />
+                        <RadzenDataGridColumn TItem="Docente" Property="Cognome" Title="Cognome" />
+                        <RadzenDataGridColumn TItem="Docente" Property="CodiceFiscale" Title="Codice fiscale" />
+                        <RadzenDataGridColumn TItem="Docente" Property="Ruolo.Valore" Title="Ruolo" />
+                        <RadzenDataGridColumn TItem="Docente" Title="Azioni">
+                            <Template Context="data">
+                                <RadzenButton ButtonStyle="ButtonStyle.Primary" hidden="@(data.Ruolo.Codice == "RESP_COORD" || data.Show)" Icon="edit" Click="() => { ModificaDocente(data); }"/>
+                                <RadzenButton ButtonStyle="ButtonStyle.Primary" hidden="@(data.Ruolo.Codice == "RESP_COORD" || data.Show)" Icon="delete" Click="() => { RemoveDocente(data); }"/>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+                <br/>
+                <RadzenLabel>Aggiungi Docente</RadzenLabel>
+                <RadzenButton Click=@AddDocente Icon="add" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+            </div> 
+        </div>
+        
+        @foreach (var docente in Model.Step6ProgrammaFormativo.DocentiSelezionati.Where(d => d.StatoAttivo))
+        {
+            if (docente.Show)
+            {
+                <div class="model step-container" style="background: #72727212;">
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                        <h3>
+                            Docente 
+                        </h3>
+                    </RadzenText>
+                    <_Docente Docente="docente" Type="1" />
+                    <br/>
+                    <div class="d-flex justify-content-end" style="margin-top: 40px;">
+                        @if (docente.isNew)
+                        {
+                            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Chiudi" Click="() => CloseDocente(docente)"/>
+                        }
+                        else
+                        {
+                            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Annulla modifiche" Click="() => AnnullaModificheDocente(docente)"/>
+                        }
+                        &nbsp;&nbsp;&nbsp;
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Salva Docente" Click="async () => { await SalvaDocente(docente); }"/>
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>
+@if (ReadOnly)
+{ 
+    <_DocentiTable ListDocenti="Model.Step6ProgrammaFormativo.Docenti" />
+}
+@code {
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    [Parameter] public bool IsEdit { get; set; } = false;
+    [Parameter] public bool AddEvento { get; set; } = false;
+    [Parameter] public bool ReadOnly { get; set; } = false;
+    
+    private RadzenUpload? _upload;
+    private bool _allowRowSelectOnRowClick = true;
+    private List<Docente>? _docenti;
+    private RadzenDataGrid<Docente>? _grid;    
+    private string  _uuidgenerate = Guid.NewGuid().ToString();
+    private Docente docPreEdit = new Docente();
+    
+    protected override Task OnInitializedAsync()
+    {
+        if (!Model.Step6ProgrammaFormativo.Docenti.Any())
+        {
+            // Carica i docenti da Step3
+            Model.Step6ProgrammaFormativo.DocentiSelezionati = new List<Docente>();
+            
+            // Aggiungi il responsabile se non è già presente
+            if (Model.Step3ProgrammaFormativo.Responsabile != null && 
+                !string.IsNullOrEmpty(Model.Step3ProgrammaFormativo.Responsabile.CodiceFiscale))
+            {
+                var responsabile = new Docente
+                {
+                    Id = Model.Step3ProgrammaFormativo.Responsabile.Id,
+                    Nome = Model.Step3ProgrammaFormativo.Responsabile.Nome,
+                    Cognome = Model.Step3ProgrammaFormativo.Responsabile.Cognome,
+                    CodiceFiscale = Model.Step3ProgrammaFormativo.Responsabile.CodiceFiscale,
+                    Ruolo = Model.Step3ProgrammaFormativo.Responsabile.Ruolo,
+                    TitoloStudio = Model.Step3ProgrammaFormativo.Responsabile.TitoloStudio,
+                    Cv = Model.Step3ProgrammaFormativo.Responsabile.Cv,
+                    StatoAttivo = true
+                };
+                Model.Step6ProgrammaFormativo.DocentiSelezionati.Add(responsabile);
+            }
+            
+            // Aggiungi gli altri docenti da Step3
+            foreach (var doc in Model.Step3ProgrammaFormativo.Docenti)
+            {
+                if (!string.IsNullOrEmpty(doc.CodiceFiscale))
+                {
+                    var docente = new Docente
+                    {
+                        Id = doc.Id,
+                        Nome = doc.Nome,
+                        Cognome = doc.Cognome,
+                        CodiceFiscale = doc.CodiceFiscale,
+                        Ruolo = doc.Ruolo,
+                        TitoloStudio = doc.TitoloStudio,
+                        Cv = doc.Cv,
+                        StatoAttivo = true
+                    };
+                    Model.Step6ProgrammaFormativo.DocentiSelezionati.Add(docente);
+                }
+            }
+        }
+        else
+        {
+            // Crea una COPIA dei docenti dal database, non un riferimento
+            Model.Step6ProgrammaFormativo.DocentiSelezionati = Model.Step6ProgrammaFormativo.Docenti
+                .Select(d => new Docente
+                {
+                    Id = d.Id,
+                    Nome = d.Nome,
+                    Cognome = d.Cognome,
+                    CodiceFiscale = d.CodiceFiscale,
+                    Ruolo = d.Ruolo,
+                    TitoloStudio = d.TitoloStudio,
+                    Cv = d.Cv,
+                    StatoAttivo = d.StatoAttivo,
+                    Show = d.Show,
+                    isNew = d.isNew
+                }).ToList();
+        }
+        
+        // Ordina e ASSEGNA il risultato
+        Model.Step6ProgrammaFormativo.DocentiSelezionati = Model.Step6ProgrammaFormativo.DocentiSelezionati
+            .OrderBy(x => x.Cognome)
+            .ThenBy(x => x.Nome)
+            .ToList();
+            
+        StateHasChanged();
+        return Task.CompletedTask;
+    }    
+
+    void OnProgress(UploadProgressArgs args)
+    {
+        var file = args.Files.First();
+        
+        var extensionWithDot = Path.GetExtension(file.Name);
+        var extensionWithoutDot = extensionWithDot.TrimStart('.').ToUpper();
+        var extensionAllowed = ViewModel.GetAllDzGeneric(DzType.FORMATO_OK).Select(x => x.Codice).ToList();
+        if (!extensionAllowed.Contains(extensionWithoutDot))
+        {
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text =  @"Il formato del file non è ammesso.
+                        Formati consentiti: " + string.Join(", ", extensionAllowed),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            _upload!.ClearFiles();
+            return;
+        }
+        
+        var maxSizeInBytesString =  ViewModel.GetAllDzGeneric(DzType.MAXDIMALL).First().Codice;
+        var maxSizeInBytes = (long) Convert.ToDouble(maxSizeInBytesString);
+        if (file.Size > maxSizeInBytes)
+        {
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = "Il file è troppo grande, il limite massimo è 3MB",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            _upload!.ClearFiles();
+            return;
+        }
+        
+        if (args.Progress == 100)
+        {
+            Model.Step6ProgrammaFormativo.Allegato = new Allegati()
+            {
+                NomeFile = file.Name,
+                Formato = Path.GetExtension(file.Name),
+                Endpoint = $"{GeneralUtils.PATHFOLDERALLEGATI}/{_uuidgenerate}/" + file.Name,
+                CodiceTipoAllegato = GeneralUtils.CODICEDOCUMENTOEDIZIONE
+            };
+            StateHasChanged();
+        }
+    }
+
+    private void AddDocente()
+    {
+        var doc = new Docente();
+        doc.isNew = true;
+        doc.StatoAttivo = true;
+        doc.Show = true;
+        Model.Step6ProgrammaFormativo.DocentiSelezionati.Add(doc);
+        _grid.Reload();
+        StateHasChanged();
+    }    
+    
+    private void RemoveDocente(Docente docente)
+    {
+        // Se è un docente nuovo che non è mai stato salvato, rimuovilo fisicamente
+        if (docente.Id == null || docente.Id == 0)
+        {
+            Model.Step6ProgrammaFormativo.DocentiSelezionati.Remove(docente);
+        }
+        else
+        {
+            // Se è un docente già esistente nel DB, marcalo come inattivo
+            docente.StatoAttivo = false;
+        }
+        _grid.Reload();
+        StateHasChanged();
+    }
+    
+    private async Task SalvaDocente(Docente docente)
+    {
+        var result = await UserUtility.ValidateModel(docente);
+        if (result.Any())
+        {
+            StateHasChanged();
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = string.Join("\n", result),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+
+        if (Model.Step6ProgrammaFormativo.DocentiSelezionati.Count(d => d.CodiceFiscale == docente.CodiceFiscale)> 1)
+        {
+            StateHasChanged();
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = $"Il docente con il codice fiscale {docente.CodiceFiscale} è già presente nella lista",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        
+        docente.Show = false;
+        
+        // Trova se esiste già un docente con lo stesso CF (per riferimento o per valore)
+        var existingDocente = Model.Step6ProgrammaFormativo.DocentiSelezionati
+            .FirstOrDefault(d => d.CodiceFiscale == docente.CodiceFiscale);
+        
+        if (existingDocente != null)
+        {
+            // Aggiorna i dati del docente esistente invece di rimuovere/aggiungere
+            existingDocente.Nome = docente.Nome;
+            existingDocente.Cognome = docente.Cognome;
+            existingDocente.CodiceFiscale = docente.CodiceFiscale;
+            existingDocente.Ruolo = docente.Ruolo;
+            existingDocente.TitoloStudio = docente.TitoloStudio;
+            existingDocente.Cv = docente.Cv;
+            existingDocente.StatoAttivo = true;
+            existingDocente.Show = false;
+        }
+        else
+        {
+            // È un nuovo docente, aggiungilo
+            docente.StatoAttivo = true;
+            Model.Step6ProgrammaFormativo.DocentiSelezionati.Add(docente);
+        }
+        
+        _grid.Reload();
+        StateHasChanged();
+    }
+    
+    private void ModificaDocente(Docente docente)
+    {
+        docPreEdit.Nome = docente.Nome;
+        docPreEdit.Cognome = docente.Cognome;
+        docPreEdit.CodiceFiscale = docente.CodiceFiscale;
+        docPreEdit.Cv = docente.Cv;
+        docPreEdit.TitoloStudio = docente.TitoloStudio;
+        docente.isNew = false;
+        docente.Show = true;
+        StateHasChanged();
+    }
+    private void CloseDocente(Docente docente)
+    {
+        Model.Step6ProgrammaFormativo.DocentiSelezionati.Remove(docente);
+        docente.Show = false;
+        _grid.Reload();
+        StateHasChanged();
+    }
+    
+    private void AnnullaModificheDocente(Docente docente)
+    {
+        docente.Nome = docPreEdit.Nome;
+        docente.Cognome = docPreEdit.Cognome;
+        docente.CodiceFiscale = docPreEdit.CodiceFiscale;
+        docente.Cv = docPreEdit.Cv;
+        docente.TitoloStudio = docPreEdit.TitoloStudio;
+        docente.Show = false;
+        StateHasChanged();
+    }
+    
+    private void RemoveAllegato()
+    {
+        Model.Step6ProgrammaFormativo.Allegato = null;
+        StateHasChanged();
+    }
+}

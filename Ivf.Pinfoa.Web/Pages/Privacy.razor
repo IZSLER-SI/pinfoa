@@ -1,0 +1,15 @@
+﻿@inject Radzen.DialogService dialog
+
+<h3>Privacy</h3>
+<PrivacyText/>
+<div class="d-flex flex-row justify-content-end gap-2 mt-5">
+    <RadzenButton Text="Chiudi" Click="@(()=>Close())" class="d-flex bg-tertiary color-secondary" />
+</div>
+
+@code {
+
+    private void Close()
+    {
+        dialog.Close();
+    }
+}

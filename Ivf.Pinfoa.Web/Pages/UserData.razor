@@ -1,0 +1,323 @@
+﻿@page "/userdata"
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using SweetAlert.Blazor
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+@inject PinfoaDbContext dbContext
+@inject SweetAlertService SweetAlertService
+@inject ILogger<UserData> Logger
+@inject ILoggerFactory LoggerFactory
+@inject DialogService DialogService
+
+<PageTitle>Dati Utente</PageTitle>
+
+<style>
+    .container-step {
+        background: var(--tertiary);
+        padding: 40px;
+        border-radius: 20px;
+        margin: 40px 0px 80px;
+        transition: 500ms linear;
+    }
+
+    .step-container {
+        background: #FFFFFF;
+        padding: 10px 20px 30px 20px;
+        border-radius: 20px;
+        margin-top: 40px;
+        transition: 500ms linear;
+        box-shadow: none !important;
+    }
+    .icon-button{
+        border-radius: 50%;
+    }
+
+
+</style>
+
+<AuthorizeView>
+<Authorized>
+
+<div class="container-step">
+
+    <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+        <h2 class="mb-0">Utente: @($"{model?.step1model?.Nome} {model?.step1model?.Cognome}")</h2>
+        <div class="d-flex justify-content-end gap-1">
+            <RadzenButton Click=@EditUser Icon="edit" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+            <RadzenButton Click=@ShowDeleteUser Icon="delete" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+        </div>
+    </div>
+    
+    <RadzenCard Class="step-container">
+            <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                <h3>Informazioni Utente</h3>
+            </RadzenText>
+            <div class="row align-content-center mb-3">
+                <div class="col-md-4">
+                    <RadzenLabel Text="Tipologia"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.TipologiaEnteFormatoreDesc" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Codice Fiscale"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.CodiceFiscale" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Nome"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Nome" class="w-100"/>
+                </div>
+            </div>
+            <div class="row align-content-center mb-3">
+                <div class="col-md-4">
+                    <RadzenLabel Text="Cognome"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Cognome" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Indirizzo Email"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Email" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Indirizzo PEC"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Pec" class="w-100"/>
+                </div>
+            </div>
+            <div class="row align-content-center mb-3">
+                <div class="col-md-4">
+                    <RadzenLabel Text="Data di nascita"/>
+                    <RadzenDatePicker Disabled="true" @bind-Value="model.step1model.DataNascita"
+                                      Placeholder="dd/MM/yyyy" DateFormat="dd/MM/yyyy" class="w-100 date-input"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Luogo di Nascita"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.LuogoNascita" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Tipologia recapito telefonico"/><br>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.TipologiaRecapitoTelefonicoDesc" class="w-100"/>
+                </div>
+            </div>
+            <div class="row align-content-center mb-3">
+                <div class="col-md-4">
+                    <RadzenLabel Text="Numero di recapito telefonico"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.RecapitoTelefonico" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Cittadinanza"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Cittadinanza" class="w-100"/>
+                </div>
+                <div class="col-md-4">
+                    <RadzenLabel Text="Nazionalità"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Nazionalita" class="w-100"/>
+                </div>
+            </div>
+        </RadzenCard>
+    
+    
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Residenza dell'utente</h3>
+        </RadzenText>
+    
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Nazione"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step2model.NazioneDesc" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step2model.Indirizzo" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Numero Civico"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step2model.NumeroCivico" class="w-100"/>
+            </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="CAP"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step2model.Cap" class="w-100"/>
+    
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Provincia"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step2model.ProvinciaDesc" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Comune"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step2model.ComuneDesc" class="w-100"/>
+            </div>
+        </div>
+    </RadzenCard>
+    
+    
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Ente Formatore</h3>
+        </RadzenText>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Tipologia"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step3model.TipologiEnteFormatoreDesc" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Ragione Sociale"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step3model.RagioneSociale" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Codice Fiscale"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step3model.CodiceFiscale" class="w-100"/>
+            </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Partita Iva"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step3model.PartitaIva" class="w-100"/>
+    
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Ruolo del soggetto presso l'Ente fornitore"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step3model.RuoloSoggettoDesc" class="w-100"/>
+            </div>
+    
+        </div>
+    
+    </RadzenCard>
+    
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Sede Legale</h3>
+        </RadzenText>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Indirizzo" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Numero Civico"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.NumeroCivico" class="w-100"/>
+            </div>
+    
+            <div class="col-md-4">
+                <RadzenLabel Text="CAP"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Cap" class="w-100"/>
+    
+            </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Numero di telefono"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.RecapitoTelefonico" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo Email"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Email" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo PEC"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Pec" class="w-100"/>
+            </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Provincia"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.ProvinciaDesc" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Comune"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step4model.ComuneDesc" class="w-100"/>
+            </div>
+        </div>
+    </RadzenCard>
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Sede Operativa</h3>
+        </RadzenText>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Regioni in cui opera"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.RegioneOperazioni" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Indirizzo" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Numero Civico"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.NumeroCivico" class="w-100"/>
+            </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="CAP"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Cap" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Provincia"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.ProvinciaDesc" class="w-100"/>
+            </div>
+                    <div class="col-md-4">
+                        <RadzenLabel Text="Comune" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.ComuneDesc" class="w-100" />
+                    </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Numero di telefono"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.RecapitoTelefonico" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo Email"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Email" class="w-100"/>
+            </div>
+        </div>
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3 class="pt-4">Referente</h3>
+        </RadzenText>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Nome"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.NomeReferente" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Cognome"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.CognomeReferente" class="w-100"/>
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Indirizzo Email"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Email" class="w-100"/>
+            </div>
+        </div>
+        <div class="row align-content-center mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Numero di telefono"/>
+                <RadzenTextBox Disabled="true" @bind-Value="model.step5model.RecapitoTelefonico" class="w-100"/>
+            </div>
+        </div>
+    </RadzenCard>
+</div>
+
+
+
+</Authorized>
+</AuthorizeView>
+
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        
+        LoadModel(user);
+    }
+    
+    public async Task ShowDeleteUser()
+    {
+        await DialogService.OpenAsync<DeleteUser>($"Eliminazione Utente",
+            null,
+            new DialogOptions() {});
+    }
+
+}
+

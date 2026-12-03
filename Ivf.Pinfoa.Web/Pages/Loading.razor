@@ -1,0 +1,9 @@
+<div class="loading-overlay"  style="@(_loading ? "display: block;" : "display: none;")">
+    <div class="container-spinner">
+         <div class="spinner"></div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool _loading { get; set; }
+}

@@ -1,0 +1,213 @@
+﻿@page "/LoginEntryPointConsultatori"
+@using Ivf.Pinfoa.Web.Models.Client.FastId
+@using Ivf.Pinfoa.Web.Services.Interfaces
+@using Ivf.Pinfoa.Web.Client
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Data.Utility
+@using Newtonsoft.Json
+@using Ivf.Pinfoa.Web.Models
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@inject FastIdClient fastIdClient
+@inject NavigationManager NavigationManager
+@inject IDictionaryService DictionaryService
+@inject UserUtility userUtility
+@inject SignInManager<ApplicationUser> signInManager
+@inject SiteConfig siteConfig
+
+<PageTitle>Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</PageTitle>
+
+<style>
+
+    .column{
+        position: relative;
+        border-radius: 20px;
+        color: #FFF;
+        overflow: hidden;
+        text-align: center;
+    }   
+    
+    .column p, .column h2{
+        color: #FFF;
+        background-color: transparent;
+        backdrop-filter: blur(5px);
+        border-radius: 5px;
+        padding: 0 10px;
+        width: 100%;
+        max-width: 600px;
+    }
+    
+    .column h2{
+        text-shadow: #474747 1px 1px 4px;
+    }
+
+    .column img{
+        position:absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(.75);
+    }
+    
+    .courses-column {
+        flex: 70;
+        height: 50vh;
+    }
+    
+    .login-column {
+        flex: 30;
+        height: 50vh;
+    }
+    
+    .pinfoa-column {
+        flex: 70;
+        height: 40vh;
+    }
+    
+    .login-column-consultatori {
+        flex: 30;
+        height: 40vh;
+    }
+    
+    .z-100{
+        z-index: 1;
+    }
+    
+    /* mobile */
+    @@media (max-width: 768px) {
+        .column-mobile{
+            flex-direction: column !important;
+        }
+        
+        .courses-column, .login-column, .pinfoa-column, .login-column-consultatori{
+            height: auto;
+            min-height: 60vh;
+        }
+        
+        h2{
+            font-size: 1.5rem;
+        }
+        
+    }
+    
+</style>
+<br>
+<div class="row login-spid">
+    <div class="container d-flex align-items-center flex-column">
+        <div class="row my-3">
+            <h2 class="text-center">Autenticazione su FASTID eseguita con successo... re indirizzamento in corso...</h2>
+        </div>
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+
+@code 
+{
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? SpidToken { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        LogHelper.Info(LogHelper.GetCurrentModule(), "LoginEntryPointConsultatori", "Exec", "token ricevuto");
+        if(string.IsNullOrEmpty(SpidToken))
+        {
+            LogHelper.Error(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Token Spid non trovato");
+            NavigationManager.NavigateTo("/LoginEntryPointErrorDetail/11");
+            return;
+        }
+
+        ProfileRequest request = fastIdClient.PrepareProfileCall(SpidToken);
+        var endpointProfile = await DictionaryService.GetEndpointWithCode(FastIdHelper.ENDPOINT_PROFILE);
+        if(endpointProfile == null)
+        {
+            LogHelper.Error(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Endpoint profile non trovato");
+            NavigationManager.NavigateTo("/LoginEntryPointErrorDetail/12");
+        }
+
+        ProfileResponse responseCall = await fastIdClient.CallProfile(endpointProfile.Endpoint, endpointProfile.Key, request);
+        if(!responseCall.success)
+        {
+            LogHelper.Error(LogHelper.GetCurrentModule(), "OnInitializedAsync", "risposta errata su servizio getProfile");
+            NavigationManager.NavigateTo("/LoginEntryPointErrorDetail/13");
+        }
+        var dataFastId = responseCall.data;
+        if (String.IsNullOrEmpty(dataFastId.fiscalNumber))
+            {
+                LogHelper.Info(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Error, Invalid Fiscal Code");
+                NavigationManager.NavigateTo("/LoginEntryPointErrorDetail/14");
+            }
+
+            string fiscalCode = dataFastId.fiscalNumber;
+            fiscalCode = fiscalCode.Substring(fiscalCode.Length - 16, 16);
+
+            LogHelper.Info(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Exec", LogHelper.Maschera(fiscalCode));
+
+            var dbuser = userUtility.GetUserByCFIscritto(fiscalCode);
+            if (dbuser == null)
+            {
+                dbuser = userUtility.GetUserByCF(fiscalCode);
+            }
+            
+            if (dbuser == null)
+            {
+                // Create unauth user
+                LogHelper.Info(LogHelper.GetCurrentModule(), "OnInitializedAsync", "User Not Found, Creating", LogHelper.Maschera(fiscalCode));
+
+                string nome = dataFastId.name;
+                string cognome = dataFastId.familyName;
+                string email = string.IsNullOrEmpty(dataFastId.email) ? nome.Replace(" ", "") + "." + cognome.Replace(" ", "") + GeneralUtils.DOMINIO_FITTIZIO : dataFastId.email;
+                string telefono = string.IsNullOrEmpty(dataFastId.mobilePhone) ? string.Empty : dataFastId.mobilePhone;
+
+                NewUserModel user = new NewUserModel()
+                {
+                    CodiceFiscale = fiscalCode,
+                    Email = email,
+                    Nome = nome,
+                    Cognome = cognome,
+                    Telefono = telefono,
+                    Consultatore = true
+                };
+
+                var usercreatedresult = await userUtility.CreateUser(user, false);
+                if (usercreatedresult)
+                {
+                    LogHelper.Info(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Created User", $"{JsonConvert.SerializeObject(user)}");
+                    dbuser = userUtility.GetUserByCF(fiscalCode);
+                }
+                else
+                {
+                    LogHelper.Error(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Error", "Error Creating User", $"{JsonConvert.SerializeObject(user)}");
+                    NavigationManager.NavigateTo("/LoginEntryPointErrorDetail/15/"+fiscalCode);
+                }
+
+            }
+
+            var islockedout = await signInManager.UserManager.IsLockedOutAsync(dbuser);
+
+            if (islockedout)
+            {
+                LogHelper.Error(LogHelper.GetCurrentModule(), "OnInitializedAsync", "Exec Error, utente bannato", LogHelper.Maschera(fiscalCode));
+                NavigationManager.NavigateTo("/LoginEntryPointError");
+            }
+            else
+            {
+                  string landingPage = "/";
+                  if (dbuser.CodiceStatoIscrizione < DatabaseUtils.COD_STATO_ISCRITTO)
+                  {
+                      landingPage = "/consultatoreregistration";
+                  }
+
+                  await signInManager.SignInAsync(dbuser, new AuthenticationProperties()
+                  {
+                      IsPersistent = false,
+                      ExpiresUtc = DateTime.UtcNow.AddMinutes(siteConfig.LoginExpireInMinutes)
+                  });
+                  NavigationManager.NavigateTo(landingPage);
+                  }
+            }
+    }
+}

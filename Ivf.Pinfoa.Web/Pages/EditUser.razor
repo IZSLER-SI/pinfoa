@@ -1,0 +1,90 @@
+﻿@page "/edituser"
+
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Pages.Shared
+@using Ivf.Pinfoa.Web.Utility
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+@inject PinfoaDbContext dbContext
+@inject SweetAlertService SweetAlertService
+@inject ILogger<EditUser> Logger
+@inject ILoggerFactory LoggerFactory
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Edit Utente</PageTitle>
+
+<div class="container-step">
+
+    <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+        <h2 class="mb-0">Utente: @($"{model?.step1model?.Nome} {model?.step1model?.Cognome}")</h2>
+    </div>
+    
+     <_RegistrationStep1 model="model" />
+            
+     <div class="button-container">
+         <div class="d-flex justify-content-end gap-3" style="margin-top: 40px">
+             <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="() => GoBackPage()" />
+             <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Salva" Click="async () => { await Salva(); }"/>
+         </div>
+     </div>
+
+</div>
+
+
+
+
+@code {
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (SignInManager.IsSignedIn(user))
+        {
+            await LoadModel(user);
+        }
+    }
+
+    private async Task Salva()
+    {
+        mainLayout.ToggleLoading(true);
+        List<string> validationsResults = [];
+        var step1 = await UserUtility.ValidateModel(model.step1model);
+        //var step2 = await UserUtility.ValidateModel(model.step2model);
+        validationsResults.AddRange(step1);
+        //validationsResults.AddRange(step2);
+        
+        if (validationsResults.Any())
+        {
+            StateHasChanged();
+            mainLayout.ToggleLoading(true);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = String.Join("\n", validationsResults),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        var result = await model.Save(model, SweetAlertService, 1);
+        if (result)
+        if (mainLayout != null)
+            {
+                mainLayout.ToggleLoading(false);
+                NavigationManager.NavigateTo("/");
+            }
+    }
+    
+    public async Task GoBackPage()
+    {
+        await JSRuntime.InvokeVoidAsync(GeneralUtils.BACK_HISTORY);
+    }
+}

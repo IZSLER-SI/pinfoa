@@ -1,0 +1,42 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.ViewModels
+@using Ivf.Pinfoa.Web.Utility
+@using Microsoft.IdentityModel.Tokens
+@inject ProgrammaFormativoViewModel ViewModel
+@inject TooltipService TooltipService
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Ente Formatore</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center mb-3">
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Ragione Sociale" /><br/>
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.EnteFormatore.RagioneSociale)" class="fw-bold color-secondary"/>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Tipologia" /><br/>
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.TipologiaEnteFormatore
+                                .FirstOrDefault(x => x.Codice == Model.Step1ProgrammaFormativo.EnteFormatore.CodiceTipologia)?.Valore)" 
+                         class="fw-bold color-secondary" />
+
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Email Referente" /><br/>
+            <RadzenLabel Text="@(Model.Step1ProgrammaFormativo.EnteFormatore.EmailSop)" class="fw-bold color-secondary"/>
+        </div>
+
+    </div>
+    
+</div>
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    public const bool ReadOnly = true;
+    
+}

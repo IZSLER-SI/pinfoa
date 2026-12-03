@@ -1,0 +1,157 @@
+@page "/ViewSoggettoFormato/{Riferimento}"
+
+@using BlazorDownloadFile
+@using Ivf.Pinfoa.Web.Controllers
+@using Ivf.Pinfoa.Web.Models.Bean
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject NavigationManager NavigationManager
+@inject SweetAlertService SweetAlertService
+@inject IJSRuntime JsRuntime
+@inject ViewSoggettoFormatoViewModel ViewModel
+@inject TooltipService TooltipService
+@inject ExportController Service
+@inject IBlazorDownloadFileService DownloadFileService
+
+<PageTitle>Dati Soggetto Formato</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3 mb-4">
+                <h2 class="mb-0">Dati Portfolio Formativo: @ViewModel.SoggettoFormato.Cognome @ViewModel.SoggettoFormato.Nome (@ViewModel.SoggettoFormato.CodiceFiscale) </h2>
+            </div>
+
+            <RadzenCard Class="step-container pt-3">
+                <RadzenButton Text="Export XLS" Icon="grid_on" Click="@(_ => Export("excel"))" class="mb-4 me-2" />
+                <RadzenButton Text="Export CSV" Icon="wrap_text" Click="@(_ => Export("csv"))" class="mb-4 me-2" />
+
+                <RadzenDataGrid @ref="_grid" AllowPaging="true" PageSize="5" Data="ViewModel.Search" TItem="SoggettiFormatiBean" ColumnWidth="170px" EmptyText="Nessun risultato">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="NormaBreve" Title="NORMA"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="Titolo" Title="EVENTO FORMATIVO"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="Aree" Title="REGIONE/PROV.AUT."/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="Destinatario" Title="DESTINATARIO"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="GruppoAnimale" Title="GRUPPO ANIMALE"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="DataSuperamentoCorso" Title="DT SUPERAMENTO CORSO"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="DataScadenzaFormazione" Title="DT SCADENZA FORMAZIONE"/>
+                        @if (!Layout.isConsultatore)
+                        {
+                            <RadzenDataGridColumn TItem="SoggettiFormatiBean" Title="AZIONI" Width="100px">
+                                <Template Context="data">
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipViewEventoFormativo(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="() => ShowProgrammaFormativo(data.IdProgrammaFormativo)" Icon="event" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                </Template>
+                            </RadzenDataGridColumn>
+                        }
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+        <div class="button-container">
+            <div class=" justify-content-end gap-2  d-flex flex-row my-5">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="() => GoBackPage()" />
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout Layout { get; set; } = null!;
+    [Parameter] public string Riferimento{ get; set; }
+    RadzenDataGrid<SoggettiFormatiBean> _grid = null!;
+    bool Redirect = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadModel();
+    }
+    
+    private async Task LoadModel()
+    {
+        try
+        {
+            if (int.TryParse(Riferimento, out int id))
+            {
+                await ViewModel.LoadSoggettoFormato(id);
+            }
+            else
+            {
+                if (Riferimento != Layout.codFiscaleUtente)
+                {
+                    Redirect = true;
+                    return;
+
+                }
+                await ViewModel.LoadCurrentUser(Layout.UserId);
+            }
+
+            await ViewModel.LoadSoggettiFormati();
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError("{Ex}", ex.Message);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto nel caricamento dell'evento formativo, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            if (Redirect)
+            {
+                NavigationManager.NavigateTo( "/");
+            }
+        }
+    }
+
+    public async Task GoBackPage()
+    {
+        await JsRuntime.InvokeVoidAsync(GeneralUtils.BACK_HISTORY);
+    }
+    
+    void ShowTooltipViewEventoFormativo(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza evento formativo", options);
+    
+    void ShowProgrammaFormativo(string id)
+    {
+        NavigationManager.NavigateTo( $"/ViewEventoFormativo/{id}");
+    }
+
+    private async Task Export(string type)
+    {
+        IQueryable data = (from soggettoFormatoBean in _grid.Data
+            select new
+            {
+                EVENTO_FORMATIVO = soggettoFormatoBean.Titolo,
+                REGIONE_PROV_AUT = soggettoFormatoBean.Aree,
+                NORMA = soggettoFormatoBean.Norma,
+                DESTINATARIO = soggettoFormatoBean.Destinatario,
+                GRUPPO_ANIMALE = soggettoFormatoBean.GruppoAnimale,
+                DT_SUPERAMENTO_CORSO = soggettoFormatoBean.DataSuperamentoCorso,
+                DT_SCADENZA_FORMAZIONE = soggettoFormatoBean.DataScadenzaFormazione
+            }).AsQueryable();
+        
+        var fs = type switch
+        {
+            "excel" => Service.ToExcel(data),
+            "csv" => Service.ToCSV(data)
+        };
+        
+        var fileName = type switch
+        {
+            "excel" => $"RicercaEventiFormativi_{GeneralUtils.getTimeString(DateTime.Now)}.xlsx",
+            "csv" => $"RicercaEventiFormativi_{GeneralUtils.getTimeString(DateTime.Now)}.csv"
+        };
+        await DownloadFileService.DownloadFile(fileName, fs.FileStream, null);
+    }
+}

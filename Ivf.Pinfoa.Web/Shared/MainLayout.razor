@@ -1,0 +1,457 @@
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Data.Utility
+@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Pages
+@using Ivf.Pinfoa.Web.Utility
+@using Microsoft.AspNetCore.Identity
+@using SweetAlert.Blazor
+@inherits LayoutComponentBase
+@inject DialogService DialogService
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IConfiguration configuration
+@inject ILoggerFactory LoggerFactory
+@inject PinfoaDbContext dbContext
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SweetAlertService SweetAlertService
+@inject IJSRuntime JS
+
+<PageTitle>Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</PageTitle>
+
+<div class="d-flex flex-column min-vh-100">
+    
+    <div class="d-flex flex-fill flex-column">
+        @if (configuration.GetValue<string>("OnlySpid") != "S")
+        {
+            <div class="top-row px-4 auth">
+                <LoginDisplay />
+                <a href="https://docs.microsoft.com/aspnet/" target="_blank">About</a>
+            </div>
+        }
+        <div class="top-bar"></div>
+        <div class="container">
+            
+            <h1 class="pt-4 text-center">
+                <a href="/" title="Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali">
+                    PIATTAFORMA NAZIONALE FORMAZIONE OPERATORI, TRASPORTATORI, PROFESSIONISTI DEGLI ANIMALI
+                </a>
+            </h1>
+            <hr/>
+            <AuthorizeView>
+                <Authorized>
+                    @if (codicestatoiscrizione == DatabaseUtils.COD_STATO_ISCRITTO)
+                    {
+                        <RadzenMenu>
+                            @if (isAmministratore || isOperatoreIzsler || isReferente || isEnteValidatore || isEnteFormatore || isConsultatore)
+                            {
+                                <RadzenMenuItem Text="MENU">
+                                    <RadzenMenuItem Text="RICERCA" Icon="manage_search">
+                                        @if (isAmministratore || isOperatoreIzsler)
+                                        {
+                                            <RadzenMenuItem Text="Ricerca Utenti" Click="@(async () => {await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_UTENTI); await linkWithLoading("SearchUsers"); })" Icon="account_circle"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore || isOperatoreIzsler)
+                                        {
+                                            <RadzenMenuItem Text="Ricerca Enti Formatori" Click="@(async () => { await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHENTIFORMATORI); await linkWithLoading("SearchEntiFormatori"); })" Icon="account_balance"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore)
+                                        {
+                                            <RadzenMenuItem Text="Ricerca Enti Validatori" Click="@(async () => { await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_ENTI_VALIDATORI); await linkWithLoading("SearchEntiValidatori"); })" Icon="assured_workload"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore || isOperatoreIzsler)
+                                        {
+                                            <RadzenMenuItem Text="Ricerca Eventi Formativi" Click="@(async () => {await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHPROGRAMMIFORMATIVI); await linkWithLoading("SearchEventiFormativi/A"); })" Icon="cast_for_education"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore)
+                                        {
+                                            <RadzenMenuItem Text="Ricerca Eventi" Click="@(async () => {await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI); await linkWithLoading("SearchEventi"); })" Icon="event"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore || isOperatoreIzsler || isEnteFormatore)
+                                        {
+                                            <RadzenMenuItem Text="I miei Eventi Formativi" Click="@(async () => {await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHPROGRAMMIFORMATIVI); await linkWithLoading("SearchEventiFormativi"); })" Icon="cast_for_education"></RadzenMenuItem>
+                                        }
+                                        @if (isEnteValidatore || isReferente)
+                                        {
+                                            <RadzenMenuItem Text="Eventi Formativi" Click="@(async () => {await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI); await linkWithLoading("SearchEventi"); })" Icon="cast_for_education"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore || isOperatoreIzsler || isReferente || isEnteValidatore || isEnteFormatore)
+                                        {
+                                            <RadzenMenuItem Text="Soggetti Formati" Click="@(async () => {await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI); await linkWithLoading("SearchSoggettiFormati"); })" Icon="school"></RadzenMenuItem>
+                                        }
+                                        @if (isAmministratore || isConsultatore)
+                                        {
+                                            <RadzenMenuItem Text="Portfolio Formativo" Click="@(async () => {await linkWithLoading("SearchPortFolioFormativo"); })" Icon="badge"></RadzenMenuItem>
+                                        }
+                                    </RadzenMenuItem>
+                                    @if (isAmministratore || isOperatoreIzsler || isEnteFormatore)
+                                    {
+                                        <RadzenMenuItem Text="OPERAZIONI" Icon="engineering">
+                                            @if (isAmministratore || isOperatoreIzsler || isEnteFormatore)
+                                            {
+                                                <RadzenMenuItem Text="Inserisci Evento Formativo" Click="@(async () => { await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHPROGRAMMIFORMATIVI); await CheckAndLinkWithLoading("registrationProgrammaFormativo/0/S"); })" Icon="cast_for_education"></RadzenMenuItem>
+                                            }
+                                            @if (isAmministratore)
+                                            {
+                                                <RadzenMenuItem Text="Eventi Formativi da Validare" Click="@(async () => { await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI); await linkWithLoading("SearchEventi/2"); })" Icon="event"></RadzenMenuItem>
+                                            }
+                                        </RadzenMenuItem>
+                                    }
+                                    @if (isAmministratore || isOperatoreIzsler)
+                                    {
+                                        <RadzenMenuItem Text="AMMINISTRAZIONE" Icon="admin_panel_settings">
+                                            <RadzenMenuItem Text="Invio Email" Click="@(async () => await linkWithLoading("sendEmail"))" Icon="mail"></RadzenMenuItem>
+                                        </RadzenMenuItem>
+                                    }
+                                </RadzenMenuItem>
+                            }
+                            <RadzenMenuItem Text="MyPINFOA">
+                                <RadzenMenuItem Text="Visualizzazione Dati Personali" Click="@(() => linkWithLoading("viewUser"))" Icon="account_circle"></RadzenMenuItem>
+                                @if (isAmministratore || isOperatoreIzsler || isConsultatore)
+                                {
+                                    <RadzenMenuItem Text="Modifica Dati Personali" Click="@(() => linkWithLoading("editUser"))" Icon="manage_accounts"></RadzenMenuItem>
+                                }
+                                @if (isEnteValidatore || isReferente)
+                                {
+                                    <RadzenMenuItem Text="Visualizzazione Dati Ente Validatore" Click="@(() => linkWithLoading("ViewEnteValidatore"))" Icon="assured_workload"></RadzenMenuItem>
+                                }
+                                else if (isAmministratore || isOperatoreIzsler || isEnteFormatore)
+                                {
+                                    <RadzenMenuItem Text="Visualizzazione Dati Ente Formatore" Click="@(() => linkWithLoading("viewEnteFormatore"))" Icon="account_balance"></RadzenMenuItem>
+                                    @if (canEditEnteFormatore)
+                                    {
+                                        <RadzenMenuItem Text="Modifica Dati Ente Formatore" Click="@(() => linkWithLoading("editEnteFormatore"))" Icon="edit"></RadzenMenuItem>
+                                    }
+                                }
+                                <RadzenMenuItem Text="Logout" Path="identity/account/logout" Icon="logout"></RadzenMenuItem>
+                            </RadzenMenuItem>
+                        </RadzenMenu>
+                    }
+                    <hr/>
+                </Authorized>
+            </AuthorizeView>
+
+            <main>
+                <CascadingValue Value="this">
+                    <div>
+                        <Loading _loading="@loading"/>
+                        @Body
+                    </div>
+                </CascadingValue>
+            </main>
+        </div>
+    </div>
+
+    <footer class="d-flex flex-column">
+        <div class="bg-secondary pt-4">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-8 mb-4">
+                        <h3 class="text-white" style="font-size: 22px">Info e contatti</h3>
+                        Istituto Zooprofilattico Sperimentale della Lombardia e dell'Emilia Romagna "Bruno Ubertini"<br />
+                        Via Bianchi, 9 - 25124 Brescia<br />
+                        Tel. <a href="tel:+390302290395"><b>030 2290 395</b></a> - <a href="tel:390302290230"><b>230</b></a> - <a href="tel:390302290379"><b>379</b></a> - <a href="tel:390302290656"><b>656</b></a> 
+                        <br />
+                        <br />
+                        Email: <a href="mailto:formazione@izsler.it "><b>formazione@izsler.it</b></a> <br />
+                        C.F. - P.IVA 00284840170N<br /> REA CCIAA DI BRESCIA 88834
+                        <br />
+                        <br />
+                        <a href="privacyPolicy">Privacy</a> | <a href="https://www.izsler.it/pinfoa" target="_blank">Pagine informative IZSLER</a>
+                    </div>
+                    <div class="col-lg-4 mb-4 d-flex flex-column justify-content-end">
+                        <a href="https://www.izsler.it/" target="_blank" style="width: 80%">
+                            <img class="w-100 mb-4" src="/img/Logo-IZSLER.png" alt="logo IZSLER">
+                        </a>
+                        <a href="https://www.salute.gov.it/portale/home.html" target="_blank" rel="nofollow" style="width: 80%">
+                            <img class="w-100 mb-4" src="/img/ministero-della-salute.png" alt="logo Ministero della Salute">
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-primary py-2 d-flex align-items-center justify-content-center">
+            <i class="far fa-copyright" style="font-size: 12px; margin-right: 3px"></i> @DateTime.Now.Year -  Versione @version
+        </div>
+    </footer>
+</div>
+
+@code
+{
+    Version version = typeof(Program).Assembly.GetName().Version;
+
+    [Inject]
+    Blazored.LocalStorage.ILocalStorageService localStorage { get; set; }
+
+    private int codicestatoiscrizione = 0;
+    private bool canEditEnteFormatore;
+    public bool isEnteValidatore { get; set; } = false;
+    public bool isEnteFormatore { get; set; } = false;
+    public bool isOperatoreIzsler { get; set; } = false;
+    public bool isAmministratore { get; set; } = false;
+    public bool isConsultatore { get; set; } = false;
+    public bool isReferente { get; set; } = false;
+    public string UserId { get; set; }
+    public string Role { get; set; }
+    public int IdEnteFormatore { get; set; }
+    public static bool cookieConsent { get; set; }
+    public static bool loading { get; set; }
+    public List<string> AreePertinenzaUtente { get; set; }
+    public string codFiscaleEnteFormatore { get; set; } = string.Empty;
+    public bool isBloccatoInvio { get; set; } = false;
+    public string? getMessaggioBloccatoInvio { get; set; } = string.Empty;
+    public bool isAbilitatoPiattaformaEsterna { get; set; } = false;
+    public string codFiscaleUtente { get; set; } = string.Empty;
+    public List<AvvisoUtente> Avvisi { get; private set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (SignInManager.IsSignedIn(user))
+        {
+            if (!IsPaginaRegistrazione())
+            {
+                var dtouser = new DtoUser(dbContext, LoggerFactory);
+                UserId = await dtouser.GetId(user);
+                codFiscaleUtente = await dtouser.GetCodiceFiscaleUtente(UserId);
+                IdEnteFormatore = await dtouser.GetIdEnteFormatore(user);
+                LogHelper.Warning("Login", "User logged : " + LogHelper.Maschera(dtouser.step1model.CodiceFiscale));
+                codicestatoiscrizione = await dtouser.GetCurrentLoadingStep(user);
+                var role = await dtouser.GetRole(user);
+                Role = ToTitleCase(role.ToLower().Replace("_", " "));
+                isAmministratore = RoleUtils.isAmministratore(role);
+                isOperatoreIzsler = RoleUtils.isOperatoreIszler(role);
+                isReferente = RoleUtils.isReferente(role);
+                isEnteValidatore = RoleUtils.isEnteValidatore(role);
+                isEnteFormatore = RoleUtils.isEnteFormatore(role);
+                isConsultatore = RoleUtils.isConsultatore(role);
+                Avvisi = new DtoAvvisoUtente(dbContext).GetAvvisi(role);
+                AreePertinenzaUtente = dtouser.GetAreePertinenzaUtente(user);
+                if (codicestatoiscrizione < DatabaseUtils.COD_STATO_ISCRITTO)
+                {
+                    if (codicestatoiscrizione == DatabaseUtils.COD_FLOW_ENTE_VALIDATORE && (isEnteValidatore || isReferente))
+                    {
+                        NavigationManager.NavigateTo("/registrationEnteValidatore");
+                    }
+                    else
+                    {
+                        if (codicestatoiscrizione == DatabaseUtils.COD_FLOW_CONSULTATORE)
+                        {
+                            NavigationManager.NavigateTo("/consultatoreregistration");
+                        }
+                        else
+                        {
+                            NavigationManager.NavigateTo("/registration");
+                        }
+
+                    }
+                }
+                canEditEnteFormatore = await dtouser.CanEditEnteFormatore(user);
+                if(isEnteFormatore || isReferente || isEnteValidatore || isAmministratore || isOperatoreIzsler)
+                {
+                    codFiscaleEnteFormatore = await dtouser.recuperaCodFiscaleEnteFormatore(UserId);
+                }
+
+                var regolaBloccoInvio = dtouser.GetDzClassification(GeneralUtils.DZ_CODE_BLOCCO_INVIO);
+                if(regolaBloccoInvio!=null)
+                {
+                    DateTime dtInizioBlocco = DateTime.Parse(regolaBloccoInvio.Val1);
+                    DateTime dtFineBlocco = DateTime.Parse(regolaBloccoInvio.Val2);
+                    dtFineBlocco = dtFineBlocco.AddHours(23);
+                    dtFineBlocco = dtFineBlocco.AddMinutes(59);
+                    dtFineBlocco = dtFineBlocco.AddSeconds(59);
+                    if(dtInizioBlocco < DateTime.Now && DateTime.Now < dtFineBlocco)
+                    {
+                        isBloccatoInvio = true;
+                        getMessaggioBloccatoInvio = regolaBloccoInvio.Val3;
+                    }
+                }
+
+                // Ente formatore abilitato all'invio via API da piattaforma esterna (DZ APIKEY, VAL0 = id ente)
+                if (IdEnteFormatore > 0 && !isAmministratore && !isOperatoreIzsler)
+                {
+                    isAbilitatoPiattaformaEsterna = dbContext.DzClassification
+                        .Any(dz => dz.Codice == GeneralUtils.DZ_CODE_APIKEY && dz.Val0 == IdEnteFormatore);
+                }
+            }
+        }
+    }
+    
+    public static string ToTitleCase(string str)
+    {
+        var words = str.Split(' ');
+        for (int i = 0; i < words.Length; i++)
+        {
+            if (words[i].Length > 0)
+            {
+                words[i] = char.ToUpper(words[i][0]) + words[i].Substring(1).ToLower();
+            }
+        }
+        return string.Join(' ', words);
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            cookieConsent = await localStorage.GetItemAsync<string>("ConsensoCookie") == "true";
+            // Il task del banner cookie non va atteso qui: bloccherebbe il redirect
+            // sotto e la rimozione dello spinner. Lo attende MostraAvvisoDopoLoginAsync.
+            Task bannerCookie = Task.CompletedTask;
+            if (!cookieConsent)
+            {
+                bannerCookie = OpenSideDialog();
+            }
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+            if (!SignInManager.IsSignedIn(user))
+            {
+                string[] validroutes = new string[] { "mylogin","loginconsultatori", "loginenti","loginentrypoint","identity/account/login", "identity/account/register", "identity/account/logout", "identity/account/accessdenied", "identity/account/forgotpassword", "identity/account/resetpassword", "identity/account/confirmemail", "loginspid", "visualizzaeventoformativo", "cercaeventiformativi"};
+                if (NavigationManager.Uri.ToLower() != NavigationManager.BaseUri.ToLower()
+                    && !validroutes.Any(x => NavigationManager.Uri.ToLower().Contains(x)))
+                {
+                    NavigationManager.NavigateTo("/");
+                }
+            }
+            ToggleLoading(false);
+            await MostraAvvisoDopoLoginAsync(bannerCookie);
+        }
+        
+    }
+
+    DialogPosition position;
+    bool closeDialogOnOverlayClick;
+    bool showMask;
+
+    async Task OpenSideDialog()
+    {
+        await DialogService.OpenSideAsync<DialogSideContent>("", options: new SideDialogOptions { CloseDialogOnOverlayClick = true, Position = DialogPosition.Bottom, ShowMask = true });
+    }
+
+    // Sulle pagine di registrazione OnInitializedAsync non carica i dati dell'utente,
+    // avvisi compresi: la stessa condizione governa il caricamento e il consumo del flag
+    private bool IsPaginaRegistrazione() => NavigationManager.Uri.ToLower().EndsWith("registration");
+
+    private async Task MostraAvvisoDopoLoginAsync(Task bannerCookie)
+    {
+        try
+        {
+            // Il task del banner cookie va sempre atteso, anche quando non si apre alcun
+            // avviso, altrimenti le sue eccezioni andrebbero perse in silenzio. Attenderlo
+            // prima di toccare il flag evita anche che un ricaricamento a banner aperto
+            // bruci l'avviso, e che i due dialog si sovrappongano.
+            await bannerCookie;
+
+            // Sulle pagine di registrazione gli avvisi non sono stati caricati: lasciare il
+            // flag intatto fa uscire l'avviso quando l'utente arriva in home a registrazione
+            // conclusa, invece di bruciarlo qui a vuoto.
+            if (IsPaginaRegistrazione())
+            {
+                return;
+            }
+
+            // consumaFlagLogin legge e cancella il cookie marcatore: da qui in poi va
+            // invocata sempre, anche senza avvisi attivi, per non lasciarlo sporco.
+            if (!await JS.InvokeAsync<bool>("pinfoaAvviso.consumaFlagLogin"))
+            {
+                return;
+            }
+
+            await MostraAvvisoAsync();
+        }
+        catch (Exception ex)
+        {
+            // Un avviso non deve mai disturbare il login: un'eccezione che sfuggisse da
+            // OnAfterRenderAsync terminerebbe il circuito Blazor
+            LogHelper.Error("MainLayout", "MostraAvvisoDopoLoginAsync", "Error", ex.Message, ex.StackTrace ?? string.Empty);
+        }
+    }
+
+    public async Task MostraAvvisoAsync()
+    {
+        if (Avvisi.Count == 0)
+        {
+            return;
+        }
+
+        var titolo = string.IsNullOrWhiteSpace(Avvisi[0].Titolo)
+            ? GeneralUtils.LABEL_AVVISO_PINFOA
+            : Avvisi[0].Titolo!;
+
+        await DialogService.OpenAsync<AvvisoPinfoaDialog>(
+            titolo,
+            new Dictionary<string, object> { { "Avvisi", Avvisi } },
+            new DialogOptions
+            {
+                ShowTitle = true,
+                ShowClose = false,
+                CloseDialogOnOverlayClick = false,
+                CloseDialogOnEsc = false,
+                Resizable = false,
+                Draggable = false,
+                Width = "600px"
+            });
+    }
+
+    public void ToggleLoading(bool value)
+    {
+        loading = value;
+        StateHasChanged();
+    }
+    
+    async Task linkWithLoading(string uri)
+    {
+        ToggleLoading(true);
+        NavigationManager.LocationChanged += OnNavigate;
+        NavigationManager.NavigateTo(uri, forceLoad: true);
+    }
+
+    private void OnNavigate(object sender, LocationChangedEventArgs e)
+    {
+        NavigationManager.LocationChanged -= OnNavigate;
+        ToggleLoading(false);
+    }
+    
+    async Task CheckAndLinkWithLoading(string uri)
+    {
+        if (!await MostraBloccoCreazioneEventoAsync())
+        {
+            linkWithLoading(uri);
+        }
+    }
+
+    /// <summary>
+    /// Se l'utente non può creare eventi formativi (blocco invio da calendario o ente
+    /// abilitato da piattaforma esterna) mostra il messaggio e restituisce true.
+    /// </summary>
+    public async Task<bool> MostraBloccoCreazioneEventoAsync()
+    {
+        string? messaggio = null;
+        if (isAbilitatoPiattaformaEsterna)
+        {
+            messaggio = GeneralUtils.MESSAGGIO_BLOCCO_PIATTAFORMA_ESTERNA;
+        }
+        else if (isBloccatoInvio)
+        {
+            messaggio = getMessaggioBloccatoInvio;
+        }
+
+        if (messaggio == null)
+        {
+            return false;
+        }
+
+        await SweetAlertService.ShowAlert(new AlertArgs
+        {
+            Title = "Blocco inserimento eventi formativi",
+            Text = messaggio,
+            DangerMode = true,
+            Button = new { Text = "Chiudi" }
+        });
+        return true;
+    }
+}

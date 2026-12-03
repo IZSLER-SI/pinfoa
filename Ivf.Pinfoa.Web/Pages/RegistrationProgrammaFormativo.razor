@@ -1,0 +1,385 @@
+@page "/registrationProgrammaFormativo/{Id:int}"
+@page "/registrationProgrammaFormativo/{Id:int}/{NewPf}"
+
+@using Ivf.Pinfoa.Web.Models
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Pages.Shared
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@inject SweetAlertService SweetAlertService
+@inject RegistrationProgrammaFormativoViewModel ViewModel
+@inject NavigationManager NavigationManager
+@inject DialogService Dialog
+
+<PageTitle>Inserimento Programma Formativo</PageTitle>
+
+<style>
+    .container-step {
+        background: var(--tertiary);
+        padding: 40px;
+        border-radius: 20px;
+        margin: 40px 0px 80px;
+        transition: 500ms linear;
+    }
+
+    .step-container {
+        background: #FFFFFF;
+        padding: 10px 20px 30px 20px;
+        border-top-left-radius: 20px;
+        border-top-right-radius: 20px;
+        margin-top: 20px;
+        transition: 500ms linear;
+    }
+
+    .button-container {
+        background-color: #FFF;
+        border-bottom-left-radius: 20px;
+        border-bottom-right-radius: 20px;
+        padding: 10px 0 20px;
+    }
+
+</style>
+
+<RadzenText TextStyle="TextStyle.H4" TagName="TagName.H2" class="rz-my-6 w-100 text-center">
+    <h3>@headerTitle</h3>
+</RadzenText>
+
+<div class="container-step">
+    <RadzenSteps @ref="RegistrationSteps" NextText="Avanti" NextTitle="Avanti" PreviousText="Indietro" PreviousTitle="Indietro" Change=@OnChange>
+        <Steps>
+            <RadzenStepsItem Text="Intestazione">
+                <_ProgrammaFormativoStep1 Model="ViewModel.StepsProgrammaFormativoEvento"/>
+            </RadzenStepsItem>
+            <RadzenStepsItem Text="Dati Generali">
+                <_ProgrammaFormativoStep2 Model="ViewModel.StepsProgrammaFormativoEvento"/>
+            </RadzenStepsItem>
+            <RadzenStepsItem Text="Dati Formativi">
+                <_ProgrammaFormativoStep3 Model="ViewModel.StepsProgrammaFormativoEvento" />
+            </RadzenStepsItem>
+            <RadzenStepsItem Text="Dati Generali e Orario">
+                <_ProgrammaFormativoStep4 Model="ViewModel.StepsProgrammaFormativoEvento" />
+            </RadzenStepsItem>
+            <RadzenStepsItem Text="Dettaglio Svolgimento">
+                <_ProgrammaFormativoStep5 Model="ViewModel.StepsProgrammaFormativoEvento" />
+            </RadzenStepsItem>
+            <RadzenStepsItem Text="Dati Segreteria e Docenza">
+                <_ProgrammaFormativoStep6 Model="ViewModel.StepsProgrammaFormativoEvento" />
+
+                <div class="button-container">
+                    <hr />
+                    <div class="d-flex justify-content-end">
+                        <div class="button-end-save">
+                            <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Concludi salvataggio evento formativo" Click="async () => { await Salva(); }"/>
+                        </div>
+                    </div>
+                </div>
+            </RadzenStepsItem>
+        </Steps>
+    </RadzenSteps>
+</div>
+
+
+@code {
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    [Parameter] public int Id { get; set; }
+    [Parameter] public string NewPf { get; set; }
+
+    RadzenSteps RegistrationSteps;
+    int currentStep;
+
+    string headerTitle = "Modifica Evento Formativo";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id != 0)
+        {
+            await LoadModel(Id);
+            StateHasChanged();
+        }
+        else
+        {
+            ViewModel.StepsProgrammaFormativoEvento = new StepsProgrammaFormativoEvento();
+        }
+        if(!string.IsNullOrEmpty(NewPf) && NewPf.Equals(GeneralUtils.FLAG_S))
+        {
+            headerTitle = "Inserimento Evento Formativo";
+        }
+    }
+    
+    private async Task LoadModel(int id)
+    {
+        try
+        {
+            ViewModel.LoadProgrammaFormativoSimple(id);
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError(ex.Message);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            if (ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.FlagEstero)
+            {
+                NavigationManager.NavigateTo("/");
+            }
+        }
+    }
+    
+    private async Task OnChange(int index)
+    {
+        var validationsresults = await StepValidate(index);
+        
+        if (validationsresults.Any())
+        {
+            RegistrationSteps.SelectedIndex = currentStep;
+            StateHasChanged();
+
+            await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Errore",
+                    Text = string.Join("\n", validationsresults),
+                    DangerMode = true,
+                    Button = new { Text = "Chiudi" }
+                });
+
+        }
+        else
+        {
+            if ( ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Id != null)
+            {
+                Id = ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Id.Value;
+                NavigationManager.NavigateTo($"/registrationProgrammaFormativo/{Id}");
+            }
+            switch (index)
+            {
+                case 1:
+                {
+                    var idProgrammaFormativo = ViewModel.SaveProgrammaFormativoSimple(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    if (Id == 0)
+                    {
+                        ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Id = idProgrammaFormativo;
+                        NavigationManager.NavigateTo($"/registrationProgrammaFormativo/{idProgrammaFormativo}");
+                    }
+                    break;
+                    
+                }
+                case 2:
+                    ViewModel.SaveProgrammaFormativoSimple(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    ViewModel.SaveProgrammaFormativoSimple2(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, Id, MainLayout.UserId, MainLayout.IdEnteFormatore );
+                    MainLayout.ToggleLoading(false);
+                    break;
+                case 3:
+                    ViewModel.SaveProgrammaFormativoSimple(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    ViewModel.SaveProgrammaFormativoSimple2(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, Id, MainLayout.UserId, MainLayout.IdEnteFormatore );
+                    ViewModel.SaveProgrammaFormativoSimple3(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    MainLayout.ToggleLoading(false);
+                    break;
+                case 4:
+                    ViewModel.SaveProgrammaFormativoSimple(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    ViewModel.SaveProgrammaFormativoSimple2(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, Id, MainLayout.UserId, MainLayout.IdEnteFormatore );
+                    ViewModel.SaveProgrammaFormativoSimple3(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    ViewModel.SaveProgrammaFormativoSimple4(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, Id);
+                    MainLayout.ToggleLoading(false);
+                    break;
+                case 5:
+                    ViewModel.SaveProgrammaFormativoSimple(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    ViewModel.SaveProgrammaFormativoSimple2(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, Id, MainLayout.UserId, MainLayout.IdEnteFormatore );
+                    ViewModel.SaveProgrammaFormativoSimple3(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+                    ViewModel.SaveProgrammaFormativoSimple4(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, Id);
+                    ViewModel.SaveProgrammaFormativoSimple5(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId);
+                    MainLayout.ToggleLoading(false);
+                    break;
+            }
+            currentStep = index;
+        }
+    }
+    
+    private async Task<List<string>> StepValidate(int stepid)
+    {
+        var result = new List<string>();
+        
+        switch (stepid)
+        {
+            case 1:
+                result = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo);
+                break;
+            case 2:
+                result = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step2ProgrammaFormativo);
+                break;
+            case 3:
+                result = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step3ProgrammaFormativo);
+                result.AddRange(await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step3ProgrammaFormativo.Responsabile));
+                result.AddRange(await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step3ProgrammaFormativo.Responsabile.TitoloStudio));
+                if (string.IsNullOrEmpty(ViewModel.StepsProgrammaFormativoEvento.Step3ProgrammaFormativo.Responsabile.TitoloStudio.Codice))
+                {
+                    result.Add("Il campo Titolo di studio è obbligatorio");
+                }
+                break;
+            case 4:
+                result = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo);
+                break;
+            case 5:
+                result = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step5ProgrammaFormativo);
+                if (ViewModel.StepsProgrammaFormativoEvento.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+                {
+                    result.AddRange(await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step5ProgrammaFormativo.Indirizzo));
+                    if (string.IsNullOrEmpty(ViewModel.StepsProgrammaFormativoEvento.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia))
+                    {
+                        result.Add("La provincia è obbligatoria");
+                    }
+                }
+                break;
+            case 6:
+                result = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo);
+                foreach (var docente in ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo.DocentiSelezionati)
+                {
+                    result.AddRange(await UserUtility.ValidateModel(docente));
+                    if (string.IsNullOrEmpty(docente.TitoloStudio.Codice))
+                    {
+                        result.Add("Il campo Titolo di studio è obbligatorio");
+                    }
+                }
+                break;
+        }
+        return result;
+    }
+    
+    private async Task Salva()
+    {
+        if (Id == 0 && MainLayout.isAbilitatoPiattaformaEsterna)
+        {
+            await MainLayout.MostraBloccoCreazioneEventoAsync();
+            return;
+        }
+
+        if(MainLayout.isBloccatoInvio &&
+            GeneralUtils.STATI_FASE_1.Contains(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Stato.Codice))
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Blocco inserimento eventi formativi",
+                Text = MainLayout.getMessaggioBloccatoInvio,
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        
+        if (ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo.DocentiSelezionati.Any(d => d.Show))
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Salvare il docente o chiudere il form d'inserimento prima di concludere il salvataggio dell'evento formativo",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        
+        var validationsStep = new List<string>();
+        validationsStep = await UserUtility.ValidateModel(ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo);
+        var validationsDocenti = new List<string>();
+        foreach (var docente in ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo.DocentiSelezionati)
+        {
+            validationsDocenti.AddRange(await UserUtility.ValidateModel(docente));
+        }
+
+        if (validationsDocenti.Any())
+        {
+            validationsStep.Add("Dati mancanti o non corretti fra i docenti selezionati. Verificare per tutti la presenza di nome, cognome, codice fiscale e CV.");
+        }
+        if (validationsStep.Any())
+        {
+            RegistrationSteps.SelectedIndex = currentStep;
+            StateHasChanged();
+            MainLayout.ToggleLoading(false);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = string.Join("\n", validationsStep),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+        else
+        {
+            var esito = await ShowConfirmDialog();
+            if (esito)
+            {
+                ViewModel.StepsProgrammaFormativoEvento.Step6ProgrammaFormativo.DtAssunzioneResponsabilita = DateTime.Now;
+            }
+            else
+            {
+                return;
+            }
+            MainLayout.ToggleLoading(true);
+            ViewModel.SaveProgrammaFormativoSimple(ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+            ViewModel.SaveProgrammaFormativoSimple2(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, Id, MainLayout.UserId, MainLayout.IdEnteFormatore );
+            ViewModel.SaveProgrammaFormativoSimple3(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, MainLayout.IdEnteFormatore, Id);
+            ViewModel.SaveProgrammaFormativoSimple4(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId, Id);
+            ViewModel.SaveProgrammaFormativoSimple5(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId);
+            var result = ViewModel.SaveProgrammaFormativoSimple6(ViewModel.StepsProgrammaFormativoEvento, SweetAlertService, MainLayout.UserId);
+            if (result < 99)
+            {
+                if (await ShowConfirmMessagge($"Evento Formativo {ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Titolo} inserito con successo e pronto per la validazione"))
+                {
+                    NavigationManager.NavigateTo("/", true);
+                    StateHasChanged();
+                    MainLayout.ToggleLoading(false);
+                }
+            }
+            else
+            {
+                MainLayout.ToggleLoading(false);
+                await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Errore",
+                    Text = "Errore durante il salvataggio del programma formativo",
+                    DangerMode = true,
+                    Button = new { Text = "Chiudi" }
+                }); 
+            }
+        }
+    }
+
+    private async Task<bool> ShowConfirmMessagge(string message)
+    {
+        var result = await Dialog.Alert(message, "Inserimento Evento Formativo", new ConfirmOptions() { OkButtonText = "Ok"});
+        return result ?? false;
+    }
+    
+    async Task<bool> ShowConfirmDialog()
+    {
+        var value = false;
+        var normaValore = ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Norma?.Valore ?? string.Empty;
+        await Dialog.OpenAsync("Conferma", ds =>
+            @<RadzenStack Gap="1.5rem">
+                <div class="d-flex flex-row align-content-center gap-3 mt-1">
+                    <div>
+                        <RadzenSwitch @bind-Value="@value" InputAttributes="@(new Dictionary<string, object>() { { "aria-label", "Switch value" } })" />
+                    </div>
+                    <div>
+                        L'Ente Formatore si assume la responsabilità in merito alla rispondenza ai requisiti previsti dal @normaValore
+                    </div>
+                </div>
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center">
+                        <RadzenButton Text="Ok" Click="() => {ds.Close(); }" Style="width: 80px;" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenStack>,new DialogOptions() { Resizable = false, Draggable = false, CloseDialogOnEsc = false, ShowTitle = true, ShowClose = false});
+        return value;
+    }
+}

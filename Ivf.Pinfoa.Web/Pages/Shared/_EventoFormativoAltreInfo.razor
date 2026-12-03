@@ -1,0 +1,90 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.ViewModels
+@using Ivf.Pinfoa.Web.Utility
+@using Microsoft.IdentityModel.Tokens
+@inject ProgrammaFormativoViewModel ViewModel
+@inject TooltipService TooltipService
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Altre Informazioni</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center mb-3">
+        <div class="row align-content-center mb-3">
+            <div class="col-md-6">
+                <RadzenLabel Text="Data inserimento" />
+            </div>
+            <div class="col-md-6">
+                <RadzenLabel Text="@DataPresentazione" />
+            </div>
+        </div>
+
+        <br/>
+        <br/>
+
+        @if (hasRichiestaIntegrazione)
+        {
+            <div class="col-md-12">
+                <div>@((MarkupString)infoRichiestaIntegrazione)</div>
+            </div>
+        }
+        @if (hasValidazione)
+        {
+            <div class="col-md-12">
+                <div>@((MarkupString)infoValidazione)</div>
+            </div>
+        }
+        @if (hasRespingimento)
+        {
+            <div class="col-md-12">
+                <div>@((MarkupString)infoRespingimento)</div>
+            </div>
+        }
+    </div>
+    
+    
+</div>
+
+@* Utente e NoteStato sono testo inserito dagli utenti: vanno codificati prima di MarkupString *@
+@code {
+    [Parameter] public required List<Storico> ListStorico { get; set; }
+    [Parameter] public required string DataPresentazione { get; set; }
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    public IEnumerable<dzGenericDTO> Ruoli { get; set; } = new List<dzGenericDTO>();
+    private IEnumerable<dzGenericDTO> NormeRiferimento { get; set; } = new List<dzGenericDTO>();
+    private string infoValidazione = string.Empty;
+    private string infoRichiestaIntegrazione = string.Empty;
+    private string infoRespingimento = string.Empty;
+    private bool hasValidazione = false;
+    private bool hasRichiestaIntegrazione = false;
+    private bool hasRespingimento = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if(!ListStorico.IsNullOrEmpty())
+        {
+            var lastStato = ListStorico.OrderByDescending(i => i.Data).FirstOrDefault();
+            if(lastStato != null)
+            {
+                if(lastStato.Stato.Codice == "11")
+                {
+                    lastStato = ListStorico.OrderByDescending(i => i.Data).Last(ls => ls.Stato.Codice == "11");
+                    infoRichiestaIntegrazione = "Richiesta integrazione per Evento Formativo eseguita da " + HtmlUtils.Codifica(lastStato.Utente) + " in data " + lastStato.Data.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) + ". <br/> Note:<br/>" + HtmlUtils.Codifica(lastStato.NoteStato);
+                }
+                if (lastStato.Stato.Codice == "12")
+                {
+                    infoRespingimento = "Evento Formativo respinto da " + HtmlUtils.Codifica(lastStato.Utente) + " <br/> il " + lastStato.Data.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) + ". <br/> Note:" + HtmlUtils.Codifica(lastStato.NoteStato);
+                }
+                if (GeneralUtils.STATI_VALIDATI_STRING.Contains(lastStato.Stato.Codice))
+                {
+                    infoValidazione = "Evento Formativo validato da " + HtmlUtils.Codifica(lastStato.Utente) + " <br/> il " + lastStato.Data.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA);
+                }
+            }
+        }
+        hasValidazione = !infoValidazione.IsNullOrEmpty();
+        hasRichiestaIntegrazione = !infoRichiestaIntegrazione.IsNullOrEmpty();
+        hasRespingimento = !infoRespingimento.IsNullOrEmpty();
+    }
+}

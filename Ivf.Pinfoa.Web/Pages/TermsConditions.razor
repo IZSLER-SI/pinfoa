@@ -1,0 +1,24 @@
+﻿@page "/TermsConditions"
+@inject Radzen.DialogService dialog
+
+
+<h3>Termini e condizioni</h3>
+<p>
+    Lorem ipsum dolor sit amet. Ad numquam sint ea fuga unde in voluptates laborum et saepe porro sit reiciendis consectetur. Et obcaecati neque non rerum possimus id repellendus sint ut nemo sint ut harum minima eum pariatur consectetur? Ut perferendis consequatur qui temporibus autem cum corrupti provident.
+    <br/>
+    <br/>
+    Non quisquam enim et quam nobis qui pariatur dicta est velit impedit cum recusandae quia. Quo velit dolore ut nesciunt internos aut explicabo voluptatum 33 modi dolorem est quia rerum nam aliquam voluptas. Vel aspernatur ullam sed eveniet consequuntur 33 vero nesciunt vel pariatur possimus cum delectus galisum.
+    <br/>
+    <br/>
+    Et modi reiciendis ut cumque nihil et fugit eveniet aut labore maxime ab molestias officia ut amet saepe. Ut consequatur esse ut galisum voluptas sit quia temporibus sit quia iusto non debitis numquam et illo ipsa eos consequatur itaque. Ut repellendus sint aut laborum veniam a laudantium consequatur 33 commodi praesentium et vitae magni est possimus nobis ut eveniet modi.
+</p>
+<div class="d-flex flex-row justify-content-end gap-2 mt-5">
+    <RadzenButton Text="Chiudi" Click="@(()=>Close())" class="d-flex bg-tertiary color-secondary" />
+</div>
+@code {
+
+    private void Close()
+    {
+        dialog.Close();
+    }
+}

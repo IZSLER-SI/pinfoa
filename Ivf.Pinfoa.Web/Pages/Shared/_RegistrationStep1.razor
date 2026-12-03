@@ -1,0 +1,54 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Informazioni Utente</h3>
+    </RadzenText>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Tipologia" />
+            <RadzenDropDown Data="model.dzTipologiaUtente" @bind-Value="model.step1model.TipologiaEnteFormatore" TextProperty="Valore" ValueProperty="Codice" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Codice Fiscale" />
+            <RadzenTextBox @bind-Value="model.step1model.CodiceFiscale" Disabled="true" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Nome" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step1model.Nome" Disabled="true" class="w-100" />
+        </div>
+    </div>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Cognome" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step1model.Cognome" Disabled="true" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Indirizzo Email" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step1model.Email" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Indirizzo PEC" />
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step1model.Pec" class="w-100" />
+        </div>
+    </div>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Data di nascita" /><span style="color:red">*</span><br>
+            <RadzenDatePicker Disabled="true" @bind-Value="model.step1model.DataNascita"
+                              Placeholder="dd/MM/yyyy" DateFormat="dd/MM/yyyy" class="w-100 date-input" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Luogo di Nascita" /><span style="color:red">*</span><br>
+            <RadzenTextBox Disabled="true" @bind-Value="model.step1model.LuogoNascita" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Numero di recapito telefonico" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="20" @bind-Value="model.step1model.RecapitoTelefonico" class="w-100" />
+        </div>
+    </div>
+</div>
+@code {
+    [Parameter]
+    public DtoUser model { get; set; } 
+}

@@ -1,0 +1,187 @@
+﻿@page "/ValidaEvento/{Id:int}"
+
+@using Ivf.Pinfoa.Web.Utility
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject DialogService Dialog
+@inject SweetAlertService SweetAlertService
+@inject NavigationManager NavigationManager
+@inject ValidaEventiViewModel ViewModel
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+
+<PageTitle>Validazione Evento Formativo</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        @if (ViewModel.Edizione != null)
+        {
+            <div class="container-step">
+
+                <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                    <h2 class="mb-0">Validazione Evento Formativo</h2>
+                </div>
+
+                <RadzenCard Class="step-container">
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                        <h3></h3>
+                    </RadzenText>
+
+                    <div class="row align-content-center mb-3">
+                        Stai per validare l'evento formativo @ViewModel.Edizione.Titolo il cui inizio è previsto @ViewModel.Edizione.DataInizio
+                    </div>
+                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Annulla"  Click="async() =>await GoBack()"  />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Conferma" Click="async () => await ConfirmDialog(9, null)" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Richiesta Integrazione" Click="() => ShowInlineDialog(11)" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Respingi" Click="() => ShowInlineDialog(12)" />
+                    </RadzenStack>
+                </RadzenCard>
+            </div>
+        }
+        
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    [Parameter] public int Id { get; set; }
+    string _note = "";
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.LoadEdizione(Id);
+        StateHasChanged();
+    }
+
+    async Task ShowInlineDialog(int status)
+    {
+        var subText = string.Empty;
+        if(status == 11)
+        {
+            subText = "la richiesta di integrazione";
+        }
+        if(status == 12)
+        {
+            subText = "il respingimento";
+        } 
+        await Dialog.OpenAsync("Inserimento note aggiuntive per " +subText, ds =>
+            @<RadzenStack Gap="1.5rem">
+                <RadzenLabel Text="Note (inserire almeno 20 caratteri)" />
+                <RadzenTextArea @bind-Value="_note" class="w-100" />
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center">
+                        <RadzenButton Text="Ok" Click="async () =>  await ConfirmDialog(status, ds)" Style="width: 80px;" />
+                        <RadzenButton Text="Annulla" Click="() => ds.Close(false)" ButtonStyle="ButtonStyle.Light" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenStack>);
+    }
+    
+    async Task ConfirmDialog(int status, DialogService? ds)
+    {
+        string titolo = string.Empty;
+        string messaggio = string.Empty;
+        if(status == 9)
+        {
+            titolo = "Validazione Evento Formativo";
+            messaggio = "Si vuole procedere alla validazione dell'evento formativo " + ViewModel.Edizione.Titolo + ". Confermi?";
+        }
+        else if(status == 11)
+        {
+            titolo = "Richiesta Integrazione Evento Formativo";
+            messaggio = "Si vuole procedere alla richiesta di integrazione dati riguardate l'evento formativo " + ViewModel.Edizione.Titolo + ". Confermi?";
+        }
+        else if(status == 12)
+        {
+            titolo = "Respingimento Evento Formativo";
+            messaggio = "Si vuole procedere al respingimento dell'evento formativo " + ViewModel.Edizione.Titolo + ". Confermi?";
+        }
+
+        if(status != 9)
+        {
+            if (_note.Length < 20)
+            {
+                var subText = string.Empty;
+                if(status == 11)
+                {
+                    subText = "la richiesta di integrazione";
+                }
+                if(status == 12)
+                {
+                    subText = "il respingimento";
+                } 
+                await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Errore",
+                    Text = "Inserire un testo di almeno 20 caratteri per motivare " + subText,
+                    DangerMode = true
+                });
+                return;
+            }
+        }
+        
+        var result = await Dialog.Confirm(messaggio, titolo, new ConfirmOptions() {OkButtonText = "Si", CancelButtonText = "No"});
+        if (result ?? false)
+        {
+            bool esitoAggiornamento;
+            if (ds != null)
+            {
+                if (_note.Length < 20)
+                {
+                    var subText = string.Empty;
+                    if(status == 11)
+                    {
+                        subText = "la richiesta di integrazione";
+                    }
+                    if(status == 12)
+                    {
+                        subText = "il respingimento";
+                    } 
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Inserire un testo di almeno 20 caratteri per motivare " + subText,
+                        DangerMode = true
+                    });
+                    return;
+                }
+                esitoAggiornamento = await ViewModel.AggiornamentoStato(status, _note);
+                if (!esitoAggiornamento)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Errore durante l'aggiornamento dello stato dell'evento",
+                        DangerMode = true
+                    });
+                }
+                ds.Close(true);
+            }
+            else
+            {
+                esitoAggiornamento = await ViewModel.AggiornamentoStato(status, null);
+                if (!esitoAggiornamento)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Errore durante la validazione dell'evento",
+                        DangerMode = true
+                    });
+                }
+            }
+            if (esitoAggiornamento)
+            {
+                //TO DO EMAIL
+                await GoBack();
+            }
+        }
+    }
+    
+    async Task GoBack()
+    {
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHEVENTI);
+        NavigationManager.NavigateTo($"/SearchEventi/2", forceLoad: true);
+    }
+}

@@ -1,0 +1,11 @@
+﻿services:
+  ivf.pinfoa.web:
+    image: ivf.pinfoa.web
+    build:
+      context: .
+      dockerfile: Ivf.Pinfoa.Web/Dockerfile_win
+    ports:
+      - 8080:8080
+    volumes:
+      - ./log/:/app/Log
+      - ./Allegati/:/app/Allegati

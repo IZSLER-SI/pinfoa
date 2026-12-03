@@ -1,0 +1,112 @@
+﻿@page "/LoginEntryPointErrorDetail/{CodErrore}/{CodiceFiscale}"
+@page "/LoginEntryPointErrorDetail/{CodErrore}"
+@inject NavigationManager NavigationManager
+
+<PageTitle>Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</PageTitle>
+
+<style>
+
+    .column{
+        position: relative;
+        border-radius: 20px;
+        color: #FFF;
+        overflow: hidden;
+        text-align: center;
+    }   
+    
+    .column p, .column h2{
+        color: #FFF;
+        background-color: transparent;
+        backdrop-filter: blur(5px);
+        border-radius: 5px;
+        padding: 0 10px;
+        width: 100%;
+        max-width: 600px;
+    }
+    
+    .column h2{
+        text-shadow: #474747 1px 1px 4px;
+    }
+
+    .column img{
+        position:absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(.75);
+    }
+    
+    .courses-column {
+        flex: 70;
+        height: 50vh;
+    }
+    
+    .login-column {
+        flex: 30;
+        height: 50vh;
+    }
+    
+    .pinfoa-column {
+        flex: 70;
+        height: 40vh;
+    }
+    
+    .login-column-consultatori {
+        flex: 30;
+        height: 40vh;
+    }
+    
+    .z-100{
+        z-index: 1;
+    }
+    
+    /* mobile */
+    @@media (max-width: 768px) {
+        .column-mobile{
+            flex-direction: column !important;
+        }
+        
+        .courses-column, .login-column, .pinfoa-column, .login-column-consultatori{
+            height: auto;
+            min-height: 60vh;
+        }
+        
+        h2{
+            font-size: 1.5rem;
+        }
+        
+    }
+    
+</style>
+<br>
+<div class="row login-spid">
+    <div class="container d-flex align-items-center flex-column">
+        <div class="row my-3">
+            <h2 class="text-center">Problema durante la fase login sul sistema PINFOA</h2>
+            <h2 class="text-center">CF: @CodiceFiscale - @errorMessage @CodErrore</h2>
+            <h2 class="text-center">A breve verrai reindirizzato sulla home page</h2>
+        </div>
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+
+@code 
+{
+    [Parameter] public string? CodErrore { get; set; }
+    [Parameter] public string? CodiceFiscale { get; set; }
+    private string? errorMessage = "Codice errore: ";
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        errorMessage += CodErrore;
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await Task.Delay(30000);
+        NavigationManager.NavigateTo("/");
+    }
+}

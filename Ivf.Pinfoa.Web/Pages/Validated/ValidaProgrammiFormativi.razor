@@ -1,0 +1,127 @@
+﻿@page "/--ValidaProgrammiFormativi/{Id:int}"
+
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject DialogService Dialog
+@inject SweetAlertService SweetAlertService
+@inject NavigationManager NavigationManager
+@inject ValidaProgrammiFormativiViewModel ViewModel
+
+<PageTitle>Valida Programma Formativo</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        @if (ViewModel.ProgrammaFormativo != null)
+        {
+            <div class="container-step">
+
+                <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                    <h2 class="mb-0">Validazione Programma Formativo</h2>
+                </div>
+
+                <RadzenCard Class="step-container">
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                        <h3></h3>
+                    </RadzenText>
+
+                    <div class="row align-content-center mb-3">
+                        Stai per validare il piano formativo @ViewModel.ProgrammaFormativo.Titolo con li primo evento che parte il @ViewModel.ProgrammaFormativo.Edizioni.First().DataInizio
+                    </div>
+                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Annulla"  Click="() => GoBack()"  />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Conferma" Click="async () => await ConfirmDialog(9, null)" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Richiesta Integrazione" Click="() => ShowInlineDialog(11)" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Respingi" Click="() => ShowInlineDialog(12)" />
+                    </RadzenStack>
+                </RadzenCard>
+            </div>
+        }
+        
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    [Parameter] public int Id { get; set; }
+    string _note = "";
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.LoadProgrammaFormativo(Id);
+        StateHasChanged();
+    }
+
+    async Task ShowInlineDialog(int status)
+    {
+        await Dialog.OpenAsync("Richiesta note aggiuntive", ds =>
+            @<RadzenStack Gap="1.5rem">
+                <RadzenLabel Text="Note" />
+                <RadzenTextArea @bind-Value="_note" class="w-100" />
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center">
+                        <RadzenButton Text="Ok" Click="async () =>  await ConfirmDialog(status, ds)" Style="width: 80px;" />
+                        <RadzenButton Text="Annulla" Click="() => ds.Close(false)" ButtonStyle="ButtonStyle.Light" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenStack>);
+    }
+    
+    async Task ConfirmDialog(int status, DialogService? ds)
+    {
+        var result = await Dialog.Confirm("Confermi l'aggiornamento?", "Aggiornamento Stato", new ConfirmOptions() { OkButtonText = "Si", CancelButtonText = "No"});
+        if (result ?? false)
+        {
+            bool esitoAggiornamento;
+            if (ds != null)
+            {
+                if (_note.Length < 20)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Inserire almeno 20 caratteri",
+                        DangerMode = true
+                    });
+                    return;
+                }
+                esitoAggiornamento = await ViewModel.AggiornamentoStato(status, _note);
+                if (!esitoAggiornamento)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Errore durante l'aggiornamento dello stato del programma formativo",
+                        DangerMode = true
+                    });
+                }
+                
+                ds.Close(true);
+            }
+            else
+            {
+                esitoAggiornamento = await ViewModel.AggiornamentoStato(status, null);
+                if (!esitoAggiornamento)
+                {
+                    await SweetAlertService.ShowAlert(new AlertArgs
+                    {
+                        Title = "Errore",
+                        Text = "Errore durante l'aggiornamento dello stato del programma formativo",
+                        DangerMode = true
+                    });
+                }
+            }
+
+            if (esitoAggiornamento)
+            {
+                GoBack();
+            }
+            
+        }
+    }
+    
+    void GoBack()
+    {
+        NavigationManager.NavigateTo($"/ViewEventoFormativo/{Id}");
+    }
+}

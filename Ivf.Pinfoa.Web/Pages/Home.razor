@@ -1,0 +1,182 @@
+﻿@inject Microsoft.AspNetCore.Components.NavigationManager navigationManager
+
+@page "/Home"
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Utility
+@using SweetAlert.Blazor
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+@inject IConfiguration configuration
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SweetAlertService SweetAlertService
+
+<PageTitle>Piattaforma Nazionale Formazione Operatori, Trasportatori, Professionisti degli animali</PageTitle>
+
+<style>
+    .container-link{
+        padding: 20px;
+        border-radius: 20px;
+    }
+</style>
+
+<div class="row">
+    <div class="container">
+        <div class="row mt-3">
+            <div class="col-md-8 offset-md-2">
+                <h2 class="text-center">Benvenuto nella tua area riservata!</h2>
+                
+                <p class="text-center">Ecco alcuni link utili:</p>
+                <div class="d-flex justify-content-center mt-3 link-utilities">
+                    <ul class="w-100" style="max-width: 500px">
+                        @if (mainLayout.Avvisi.Count > 0)
+                        {
+                            <a onclick="@(async () => await mainLayout.MostraAvvisoAsync())" style="cursor: pointer">
+                                <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                    <div class="fw-bold">@GeneralUtils.LABEL_AVVISO_PINFOA</div>
+                                    <span class="material-symbols-outlined">
+                                        east
+                                    </span>
+                                </li>
+                            </a>
+                        }
+                        @if (mainLayout.isEnteValidatore || mainLayout.isReferente)
+                        {
+                            <a onclick="@(async () => await LinkWithLoading("/SearchEventi",LocalStorageUtils.SEARCHEVENTI))" style="cursor: pointer">
+                                <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                    <div class="fw-bold">Ricerca Eventi Formativi</div>
+                                    <span class="material-symbols-outlined">
+                                        east
+                                    </span>
+                                </li>
+                            </a>
+                        }
+                        @if (mainLayout.isEnteFormatore)
+                        {
+                            <a onclick="@(async() => await CheckAndLinkWithLoading("/registrationProgrammaFormativo/0/S"))" style="cursor: pointer">
+                                <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                    <div class="fw-bold">Inserisci Evento Formativo</div>
+                                    <span class="material-symbols-outlined">
+                                        east
+                                    </span>
+                                </li>
+                            </a>
+                            <a onclick="@(async() => await LinkWithLoading("/SearchEventiFormativi",LocalStorageUtils.SEARCHPROGRAMMIFORMATIVI))" style="cursor: pointer">
+                                <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                    <div class="fw-bold">I miei Eventi Formativi</div>
+                                    <span class="material-symbols-outlined">
+                                            east
+                                        </span>
+                                </li>
+                            </a>
+                        }
+                        @if (mainLayout.isOperatoreIzsler)
+                        {
+                            <a onclick="@(async () => await LinkWithLoading("/sendEmail",string.Empty))" style="cursor: pointer">
+                                <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                    <div class="fw-bold">Invio Email</div>
+                                    <span class="material-symbols-outlined">
+                                        east
+                                    </span>
+                                </li>
+                            </a>
+                        }
+                        @if (mainLayout.isConsultatore)
+                        {
+                        <a onclick="@(async() => await LinkWithLoading("/SearchPortFolioFormativo",string.Empty))" style="cursor: pointer">
+                            <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                <div class="fw-bold">Ricerca Portfolio Formativo</div>
+                                <span class="material-symbols-outlined">
+                                        east
+                                    </span>
+                            </li>
+                        </a>
+                        }
+                        @if (!mainLayout.isConsultatore)
+                        {
+                        <a onclick="@(async () => await LinkWithLoading("/viewUser",string.Empty))" style="cursor: pointer">
+                            <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                <div class="fw-bold">Visualizzazione Dati Personali</div>
+                                <span class="material-symbols-outlined">
+                                    east
+                                </span>
+                            </li>
+                        </a>
+                        }
+                        <a href="https://www.izsler.it/pinfoa" target="_blank">
+                            <li class="d-flex flex-row justify-content-between container-link bg-tertiary mb-3">
+                                <div class="fw-bold">Pagine informative IZSLER</div>
+                                <span class="material-symbols-outlined">
+                                    east
+                                </span>
+                            </li>
+                        </a>
+                    </ul>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+@code 
+{
+
+    private readonly IConfiguration _configuration;
+    
+    [Inject]
+    Blazored.LocalStorage.ILocalStorageService localStorage { get; set; }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (configuration.GetValue<string>("Maintenance") == "S")
+        {
+            SignInManager.SignOutAsync();
+            NavigationManager.NavigateTo("manutenzione");
+        }
+        else
+        {
+            if (!SignInManager.IsSignedIn(user))
+            {
+                NavigationManager.NavigateTo("/");
+            } 
+        }
+    }
+    
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+
+    async Task LinkWithLoading(string uri, string localStorageName)
+    {
+        if(!string.IsNullOrEmpty(localStorageName))
+        { 
+            await LocalStorage.RemoveItemAsync(localStorageName);
+        }
+        if (mainLayout != null)
+        {
+            mainLayout.ToggleLoading(true);
+            navigationManager.LocationChanged += OnNavigate;
+            NavigationManager.NavigateTo(uri, forceLoad: true);
+        }
+    }
+
+    private void OnNavigate(object sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        navigationManager.LocationChanged -= OnNavigate;
+        if (mainLayout != null)
+        {
+            mainLayout.ToggleLoading(false);
+        }
+    }
+    
+    async Task CheckAndLinkWithLoading(string uri)
+    {
+        if (!await mainLayout.MostraBloccoCreazioneEventoAsync())
+        {
+            LinkWithLoading(uri,null);
+        }
+    }
+}

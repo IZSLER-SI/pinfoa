@@ -1,0 +1,143 @@
+﻿@page "/viewUser"
+@page "/viewUser/{Id}"
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Utility
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+@inject PinfoaDbContext dbContext
+@inject SweetAlertService SweetAlertService
+@inject ILogger<ViewUser> Logger
+@inject ILoggerFactory LoggerFactory
+@inject DialogService DialogService
+@inject TooltipService tooltipService
+@inject NavigationManager navigationManager
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Dati Utente</PageTitle>
+
+<AuthorizeView>
+<Authorized>
+
+    <div class="container-step">
+
+        <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+            <h2 class="mb-0">Utente: @($"{model?.step1model?.Nome} {model?.step1model?.Cognome}")</h2>
+            <div class="d-flex justify-content-end gap-1">
+                @if (abilitaDispositive && !mainLayout.isEnteValidatore && !mainLayout.isReferente)
+                {
+                    <RadzenButton MouseEnter="@(args => ShowTooltipEdit(args, new TooltipOptions() {Style = "color: var(--primary); background: #FFF"}))" Click=@EditUser Icon="edit" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                    <RadzenButton MouseEnter="@(args => ShowTooltipRemove(args, new TooltipOptions() {Style = "color: var(--primary); background: #FFF"}))" Click=@ShowDeleteUser Icon="delete" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                }
+            </div>
+        </div>
+    
+        <RadzenCard Class="step-container">
+            <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                <h3>Informazioni Utente</h3>
+            </RadzenText>
+            <div class="row align-content-center">
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Tipologia"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="mainLayout.Role" class="w-100"/>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Codice Fiscale"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.CodiceFiscale" class="w-100"/>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Nome"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Nome" class="w-100"/>
+                </div>
+            </div>
+            <div class="row align-content-center">
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Cognome"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Cognome" class="w-100"/>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <RadzenLabel Text="Indirizzo Email"/>
+                    <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Email" class="w-100"/>
+                </div>
+                @if (!mainLayout.isEnteValidatore)
+                {
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo PEC"/>
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step1model.Pec" class="w-100"/>
+                    </div>
+                }
+            </div>
+            @if (!mainLayout.isEnteValidatore)
+            {
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Data di nascita"/>
+                        <RadzenDatePicker Disabled="true" @bind-Value="model.step1model.DataNascita"
+                                          Placeholder="dd/MM/yyyy" DateFormat="dd/MM/yyyy" class="w-100 date-input"/>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Luogo di Nascita"/>
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step1model.LuogoNascita" class="w-100"/>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Numero di recapito telefonico"/>
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step1model.RecapitoTelefonico" class="w-100"/>
+                    </div>
+                </div>
+            }
+            
+        </RadzenCard>
+    </div>
+    <div class="button-container">
+        <div class=" justify-content-end gap-2  d-flex flex-row my-5">
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="() => GoBackPage()" />
+        </div>
+    </div>
+    
+</Authorized>
+</AuthorizeView>
+
+@code 
+{
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+    [Parameter] public string? Id { get; set; }
+    public bool abilitaDispositive { get; set; } = false;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        if(string.IsNullOrEmpty(Id) || !(mainLayout.isAmministratore || mainLayout.isOperatoreIzsler))
+        {
+           var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+           var utente = authState.User;
+           LoadModel(utente);
+           abilitaDispositive = true;
+        }
+        else
+        {
+            LoadUserToView(Id);
+            if(mainLayout.isAmministratore)
+            {
+                abilitaDispositive = true;
+            }  
+        }
+    }
+    
+    public async Task ShowDeleteUser()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        await DialogService.OpenAsync<DeleteUser>($"Eliminazione Utente",
+            new Dictionary<string, object>() { { "model", model }, {"user", user}},
+            new DialogOptions() {});
+    }
+
+    void ShowTooltipEdit(ElementReference elementReference, TooltipOptions options = null) => tooltipService.Open(elementReference, "Modifica dati personali", options);
+    void ShowTooltipRemove(ElementReference elementReference, TooltipOptions options = null) => tooltipService.Open(elementReference, "Elimina utenza", options);
+    
+    public async Task GoBackPage()
+    {
+        await JSRuntime.InvokeVoidAsync(GeneralUtils.BACK_HISTORY);
+    }
+}

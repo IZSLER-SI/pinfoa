@@ -1,0 +1,96 @@
+﻿@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject BaseViewModel ViewModel
+
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dettaglio Svolgimento</h3>
+    </RadzenText>
+    
+    @if (Model.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+    {
+        <div class="row align-content-center">
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Denominazione sede svolgimento" />
+                <RadzenTextBox MaxLength="100" @bind-Value="Model.Step5ProgrammaFormativo.DenominazioneSede"  class="w-100" Disabled="ReadOnly" />
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Indirizzo sede svolgimento" />
+                <RadzenTextBox MaxLength="100" @bind-Value="Model.Step5ProgrammaFormativo.Indirizzo.Indirizzo"  class="w-100" Disabled="ReadOnly" />
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Civico" />
+                <RadzenTextBox MaxLength="100" @bind-Value="Model.Step5ProgrammaFormativo.Indirizzo.Civico"  class="w-100" Disabled="ReadOnly" />
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Provincia" />
+                <RadzenDropDown FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                FilterOperator="StringFilterOperator.Contains" AllowFiltering="true" Data="Province"
+                                @bind-Value="Model.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia" TextProperty="Valore" 
+                                ValueProperty="Codice" class="w-100"  Disabled="ReadOnly"
+                                Change="async () => { await ProvinciaSelected(true); StateHasChanged();}" />
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Comune" />
+                <RadzenDropDown FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                FilterOperator="StringFilterOperator.Contains" AllowFiltering="true" Data="Comuni" 
+                                @bind-Value="Model.Step5ProgrammaFormativo.Indirizzo.Comune" TextProperty="Valore" 
+                                ValueProperty="Codice" class="w-100" Disabled="ReadOnly" />
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Cap" />
+                <RadzenTextBox @bind-Value="Model.Step5ProgrammaFormativo.Indirizzo.Cap" Disabled="ReadOnly" oninput="this.value = this.value.replace(/[^0-9]/g, '')" MaxLength="5" class="w-100" />
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row align-content-center">
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Link Formazione A Distanza" />
+                <RadzenTextBox MaxLength="100" @bind-Value="Model.Step5ProgrammaFormativo.Url" Disabled="ReadOnly"  class="w-100" />
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = false;
+
+    public IEnumerable<dzGenericDTO> Province { get; set; } = new List<dzGenericDTO>();
+    public IEnumerable<dzGenericDTO> Comuni { get; set; } = new List<dzGenericDTO>();
+    
+    protected override async Task OnInitializedAsync()
+    {
+        if (Model.Step5ProgrammaFormativo.MetodologiaDidattica == GeneralUtils.CODICEPRESENTE)
+        {
+            Province = await ViewModel.GetProvince(Model.Step4ProgrammaFormativo.AreaCompetenza.Last().Codice);
+            if (Model.Step5ProgrammaFormativo.Indirizzo != null)
+            {
+                if (!string.IsNullOrEmpty(Model.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia))
+                {
+                    await ProvinciaSelected(false);
+                }
+            }
+        }
+    }  
+    
+    public async Task ProvinciaSelected(bool changed)
+    {
+        Comuni = await ViewModel.GetComuni(Model.Step5ProgrammaFormativo.Indirizzo.CodiceProvincia!);
+        if(changed)
+        {
+            Model.Step5ProgrammaFormativo.Indirizzo.Comune = null;
+        }
+    }
+}

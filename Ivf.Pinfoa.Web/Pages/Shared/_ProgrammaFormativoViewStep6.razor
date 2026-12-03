@@ -1,0 +1,45 @@
+@using Ivf.Pinfoa.Web.Models
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dati Segreteria</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Email segreteria" /><br/>
+            <RadzenLabel Text="@(Model.Step6ProgrammaFormativo.Email)" class="fw-bold color-secondary"/>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Telefono segreteria" /><br/>
+            <RadzenLabel Text="@(Model.Step6ProgrammaFormativo.Telefono)" class="fw-bold color-secondary"/>
+        </div>
+    </div>
+
+</div>
+<_DocentiTableView ListDocenti="Model.Step6ProgrammaFormativo.Docenti" />
+
+@code {
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    
+    protected override Task OnInitializedAsync()
+    {
+        if (!Model.Step6ProgrammaFormativo.Docenti.Any())
+        {
+            Model.Step6ProgrammaFormativo.DocentiSelezionati = new List<Docente>();
+            Model.Step6ProgrammaFormativo.DocentiSelezionati.Add(Model.Step3ProgrammaFormativo.Responsabile);
+            Model.Step6ProgrammaFormativo.DocentiSelezionati.AddRange(Model.Step3ProgrammaFormativo.Docenti);
+        }
+        else
+        {
+            Model.Step6ProgrammaFormativo.DocentiSelezionati = Model.Step6ProgrammaFormativo.Docenti;
+        }
+
+        Model.Step6ProgrammaFormativo.DocentiSelezionati.OrderBy(x => x.Cognome).ThenBy(x => x.Nome).ToList();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }    
+    
+}

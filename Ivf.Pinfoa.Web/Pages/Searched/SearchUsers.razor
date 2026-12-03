@@ -1,0 +1,251 @@
+﻿@page "/SearchUsers"
+
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using Ivf.Pinfoa.Web.Controllers
+@using Microsoft.AspNetCore.Mvc
+@using BlazorDownloadFile;
+
+@inject NavigationManager NavigationManager
+@inject TooltipService TooltipService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SearchUsersViewModel ViewModel
+@inject ExportController Service
+@inject IBlazorDownloadFileService DownloadFileService
+<PageTitle>Ricerca Utenti</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Ricerca Utenti</h2>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-8">
+                    <h3></h3>
+                </RadzenText>
+                
+                <div class="row align-content-center">
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Cognome" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.Cognome" class="w-100" />
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Nome" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.Nome" class="w-100" />                    
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Codice Fiscale" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.CodFiscale" class="w-100" MaxLength="16"/>                    
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Email" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.Email" class="w-100" />                    
+                    </div>
+                </div>
+                    
+                    
+                <div class="row align-content-center">
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Ruolo utente" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.CodRuolo" Data="@(ViewModel.SearchRoles(true, mainLayout?.Role))" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownMRuoli"
+                                        AllowClear="true" Chips="true" Placeholder="--"
+                                        class="w-100" SelectedItemsText="elementi selezionati" AllowVirtualization="true" />
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Stato iscrizione" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.StatoIscrizione" Data="@(GeneralUtils.ELEMENTSSTATIISCRIZIONIDROPDOWN)" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownMRuoli"
+                                        AllowClear="true" Chips="true" Placeholder="--"
+                                        class="w-100" SelectedItemsText="elementi selezionati" AllowVirtualization="true" />
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <RadzenLabel Text="Stato utente" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.FlgAttivo" Data="@(GeneralUtils.ELEMENTSSTATOATTIVODROPDOWN)" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownMRuoli"
+                                        AllowClear="true" Chips="true" Placeholder="--"
+                                        class="w-100" SelectedItemsText="elementi selezionati" AllowVirtualization="true" />
+                    </div>
+                </div>
+                
+                <div class="button-container">
+                    <pr />
+                    <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Pulisci" Click="() => Clear()" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Ricerca" Click="() => Cerca()" />
+                    </div>
+                </div>
+            </RadzenCard>
+            
+            <RadzenCard Class="step-container" Visible="@(ViewModel.ShowResults)">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+                <RadzenButton Text="Export XLS" Icon="grid_on" Click="@(args => Export("excel"))" class="mb-4 me-2" />
+                <RadzenButton Text="Export CSV" Icon="wrap_text" Click="@(args => Export("csv"))" class="mb-4" />
+
+                <RadzenDataGrid @ref="_grid" AllowPaging="true" PageSize="10" Data="ViewModel.Search.Values"  TItem="SearchUserBean">
+                    <EmptyTemplate>
+                        <p style="color: lightgrey; font-size: 24px; text-align: center; margin: 2rem;">Nessun utente trovato</p>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="Cognome" Title="COGNOME" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="Nome" Title="NOME" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="CodFiscale" Title="CODICE FISCALE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="Email" Title="EMAIL" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="Ruolo" Title="RUOLO" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="Ente" Title="ENTE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="StatoIscrizione" Title="STATO ISCRIZIONE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Property="FlgAttivo" Title="STATO UTENTE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SearchUserBean" Title="AZIONI">
+                            <Template Context="data">
+                                <RadzenButton MouseEnter="@(args => ShowTooltipViewUser(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" Click="async () => await ShowUtente(data.IdUser)"  Icon="visibility" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                @if (mainLayout.isAmministratore)
+                                {
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipEditUser(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" Click="async () => await EditUtente(data.IdUser)"  Icon="manage_accounts" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                }
+                                @if (!string.IsNullOrEmpty(data.IdEnte) && !data.IdEnte.Equals("0"))
+                                {
+                                    <RadzenButton MouseEnter="@(args => ShowTooltipViewEnte(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" Click="async () => await ShowEnte(data.IdEnte,data.CodRuolo)"  Icon="account_balance" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                }
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout? mainLayout { get; set; }
+    RadzenDataGrid<SearchUserBean> _grid;
+
+    void ShowTooltipViewUser(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza utente", options);
+    void ShowTooltipEditUser(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Modifica utente", options);
+    void ShowTooltipViewEnte(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza ente", options);
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var storage =  await LocalStorage.GetItemAsync<Search<SearchUserBean>>(LocalStorageUtils.SEARCH_UTENTI);
+            if (storage != null)
+            {
+                ViewModel.Search = storage;
+                if (ViewModel.Search != null)
+                {
+                    ViewModel.ShowResults = ViewModel.Search.Values.Any();
+                }
+                StateHasChanged();
+                await _grid.GoToPage(ViewModel.Search.Page);
+            }
+        }
+    }
+    
+    private async Task Cerca()
+    {
+        mainLayout.ToggleLoading(true);
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_UTENTI);
+        ViewModel.ShowResults = true;
+        ViewModel.Search.Values = ViewModel.SearchUsers(ViewModel.Search.Fields!);
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCH_UTENTI, ViewModel.Search);
+        StateHasChanged();
+        mainLayout.ToggleLoading(false);
+    }
+    
+    private async Task Clear()
+    {
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_UTENTI);
+        ViewModel.ShowResults = false;
+        ViewModel.Search.Values = new ();
+        ViewModel.Search.Fields = new ();
+        StateHasChanged();
+    }
+    
+    private async Task ShowUtente(string idUtente)
+    {
+        ViewModel.Search.Page = _grid.CurrentPage;
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_UTENTI);
+
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCH_UTENTI, ViewModel.Search);
+
+
+        NavigationManager.NavigateTo($"/viewUser/{idUtente}");
+    }
+    
+    private async Task EditUtente(string idUtente)
+    {
+        ViewModel.Search.Page = _grid.CurrentPage;
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_UTENTI);
+
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCH_UTENTI, ViewModel.Search);
+
+
+        NavigationManager.NavigateTo($"/editUser/{idUtente}");
+    }
+    
+    private async Task ShowEnte(string idEnte, string codRuolo)
+    {
+        ViewModel.Search.Page = _grid.CurrentPage;
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_UTENTI);
+
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCH_UTENTI, ViewModel.Search);
+
+
+        if (codRuolo.Equals(RoleUtils.ROLE_ENTE_VALIDATORE))
+        {
+            NavigationManager.NavigateTo($"/viewEnteFormatore/{idEnte}");
+            
+        }
+        else
+        {
+            NavigationManager.NavigateTo($"/viewEnteFormatore/{idEnte}");
+        }
+    }
+
+    private async Task Export(string type)
+    {
+        var data = from searchUserBean in _grid.View
+            select new
+            {
+                COGNOME = searchUserBean.Cognome,
+                NOME = searchUserBean.Nome,
+                CODICE_FISCALE = searchUserBean.CodFiscale,
+                EMAIL = searchUserBean.Email,
+                RUOLO = searchUserBean.Ruolo,
+                ENTE = searchUserBean.Ente,
+                STATO_ISCRIZIONE = searchUserBean.StatoIscrizione,
+                STATO_UTENTE = searchUserBean.FlgAttivo,
+            };
+
+        var fs = type switch
+        {
+            "excel" => Service.ToExcel(data.AsQueryable()),
+            "csv" => Service.ToCSV(data.AsQueryable())
+        };
+        
+        var fileName = type switch
+        {
+            "excel" => $"Utenti_{GeneralUtils.getTimeString(DateTime.Now)}.xlsx",
+            "csv" => $"Utenti_{GeneralUtils.getTimeString(DateTime.Now)}.csv"
+        };
+        
+        await DownloadFileService.DownloadFile(fileName, fs.FileStream, null);
+    }
+}

@@ -1,0 +1,30 @@
+﻿@using Ivf.Pinfoa.Web.Models
+
+<div class="row align-content-center">
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Nome" /><br/>
+        <RadzenLabel Text="@(Docente.Nome)" class="fw-bold color-secondary"/>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Cognome" /><br/>
+        <RadzenLabel Text="@(Docente.Cognome)" class="fw-bold color-secondary"/>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Codice Fiscale" /><br/>
+        <RadzenLabel Text="@(Docente.CodiceFiscale)" class="fw-bold color-secondary"/>
+    </div>
+</div>
+
+<div class="row align-content-center">
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Titolo di studio" /><br/>
+        <RadzenLabel Text="@(Docente.TitoloStudio.Valore)" class="fw-bold color-secondary"/>
+    </div>
+
+</div>
+
+@code {
+    [Parameter] public required Docente Docente { get; set; }
+}

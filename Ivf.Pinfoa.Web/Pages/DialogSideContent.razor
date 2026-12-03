@@ -1,0 +1,24 @@
+<div class="container">
+    <h3>Informativa</h3>
+    <p class="my-4">
+        Il sito utilizza solo cookie tecnici, funzionali al corretto funzionamento del sito. Chiudendo il banner, l'utente accetta l'utilizzo di tutti i cookie. Per maggiori informazioni, anche in ordine alla disattivazione, è possibile consultare l'informativa <a class="color-primary" href="privacyPolicy" target="_blank">Privacy</a>.
+    </p>
+    <div class="d-flex justify-content-end">
+        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Accetta" Click="async () => { await SetConsent(); }"/>
+    </div>
+    
+</div>
+
+@code{
+    
+    [Inject]
+    Blazored.LocalStorage.ILocalStorageService localStorage { get; set; }
+    [Inject] DialogService Service { get; set; }
+
+    public async Task SetConsent()
+    {
+        await localStorage.SetItemAsync("ConsensoCookie", true);
+        Service.CloseSide();
+    }
+
+}

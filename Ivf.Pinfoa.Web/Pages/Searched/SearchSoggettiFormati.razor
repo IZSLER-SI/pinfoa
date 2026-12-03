@@ -1,0 +1,351 @@
+﻿@page "/SearchSoggettiFormati"
+
+@using System.Text.Json
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Controllers
+@using BlazorDownloadFile;
+
+@* @attribute [Authorize(Roles = "Amministratore,AMMINISTRATORE,Segreteria,Tutor,Coordinatore")] *@
+@inject NavigationManager NavigationManager
+@inject TooltipService TooltipService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SearchSoggettiFormatiViewModel ViewModel
+@inject NavigationManager navigationManager
+@inject ExportController Service
+@inject IBlazorDownloadFileService DownloadFileService
+@inject SweetAlertService SweetAlertService
+@inject IJSRuntime JsRuntime;
+<PageTitle>Ricerca Soggetti Formati</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Ricerca Soggetti Formati</h2>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+                
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Codice Fiscale" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.CodiceFiscale" MaxLength="16" class="w-100" />
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Ente Formatore" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.IdEnteFormatore" Data="@(ViewModel.ListEntiFormatori)" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Disabled="@fissoEnteFormatore"
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownEnteFormatore"
+                                        Placeholder="Seleziona ente formatore" AllowVirtualization="true" class="w-100"/>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Regione/Prov.Autonoma" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.Aree" Data="@(ViewModel.ListAree)"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownRegion"
+                                        Placeholder="Seleziona regione/provincia autonoma" AllowVirtualization="true" class="w-100"/>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Destinatario" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.Destinatario" Data="@(ViewModel.GetAllDzGeneric(DzType.RUODESTFOR, true))"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownDestinatario"
+                                        Placeholder="Seleziona destinatario" AllowVirtualization="true" class="w-100"/>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Gruppo Animale" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.GruppoAnimale" Data="@(ViewModel.GetAllDzGeneric(DzType.GRPANIMALE, true))"
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownGruppo"
+                                        Placeholder="Seleziona gruppo animale" AllowVirtualization="true" class="w-100"/>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Norma" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.IdNorma" Data="@(ViewModel.GetNorme())"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownMetDid"
+                                        Placeholder="Seleziona Norma" AllowVirtualization="true" class="w-100"/>
+                    </div>
+                    
+                </div>
+                
+                <div class="button-container">
+                    <pr />
+                    <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Pulisci" Click="() => Clear()" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Ricerca" Click="() => Cerca()" />
+                    </div>
+                </div>
+            </RadzenCard>
+            
+            <RadzenCard Class="step-container" Visible="@(ViewModel.ShowResults)">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+                
+                <RadzenButton Text="Export XLS" Icon="grid_on" Click="@(args => Export("excel"))" class="mb-4 me-2" />
+                <RadzenButton Text="Export CSV" Icon="wrap_text" Click="@(args => Export("csv"))" class="mb-4" />
+                <RadzenDataGrid @ref="_grid" AllowPaging="true" PageSize="5" Data="ViewModel.Search.Values"  TItem="SoggettiFormatiBean">
+                    <EmptyTemplate>
+                        <p style="color: lightgrey; font-size: 24px; text-align: center; margin: 2rem;">Nessun Soggetto Formato trovato</p>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="NormaBreve" Title="NORMA" MinWidth="120px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="" Title="SOGGETTO" MinWidth="170px">
+                            <Template Context="data">
+                                <div>
+                                    <span>@data.Cognome @data.Nome</span><br/>
+                                    <small>@data.CodiceFiscale</small>
+                                </div>
+                            </Template>
+                        </RadzenDataGridColumn>
+
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="Titolo" Title="EVENTO FORMATIVO" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="Aree" Title="REGIONE/PROV.AUT." MinWidth="120px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="Destinatario" Title="DESTINATARIO" MinWidth="120px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="GruppoAnimale" Title="GRUPPO ANIMALE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="DataSuperamentoCorso" Title="DT SUPERAMENTO CORSO" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Property="DataScadenzaFormazione" Title="DT SCADENZA FORMAZIONE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="SoggettiFormatiBean" Title="AZIONI" Width="100px">
+                            <Template Context="data">
+                                <RadzenButton MouseEnter="@(args => ShowTooltipViewSoggettoFormato(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="async () => await ShowSoggettoFormato(data.Id)" Icon="account_circle" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                                <RadzenButton MouseEnter="@(args => ShowTooltipViewEventoFormativo(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" Click="async () => await ShowProgrammaFormativo(data.IdProgrammaFormativo)" Icon="event" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout? mainLayout { get; set; }
+    [Parameter] public string? Validare { get; set; }
+    RadzenDataGrid<SoggettiFormatiBean> _grid;
+    
+    bool modeAdmin = false;
+    bool fissoEnteFormatore = false;
+    void ShowTooltipViewSoggettoFormato(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza Portfolio Formativo", options);
+    void ShowTooltipViewEventoFormativo(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza Evento Formativo", options);
+
+    protected override void OnInitialized()
+    {
+        if(mainLayout.isEnteFormatore)
+        {
+            ViewModel.Search.Fields.IdEnteFormatore = mainLayout.IdEnteFormatore.ToString();
+            fissoEnteFormatore = true;
+        }
+        StateHasChanged();
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Search<SoggettiFormatiBean>? storage = null;
+            var compressed = await LocalStorage.GetItemAsync<string>(LocalStorageUtils.SEARCHSOGGETTIFORMATI);
+            if (!string.IsNullOrEmpty(compressed))
+            {
+                var json = await JsRuntime.InvokeAsync<string>("decompressString", compressed);
+                storage = JsonSerializer.Deserialize<Search<SoggettiFormatiBean>>(json);
+            }
+            
+            if (storage != null)
+            {
+                ViewModel.Search = storage;
+                if (ViewModel.Search.Values != null)
+                {
+                    ViewModel.ShowResults = ViewModel.Search.Values.Any();
+                }
+                StateHasChanged();
+                await _grid.GoToPage(ViewModel.Search.Page);
+            }
+        }
+    }
+    
+    private async Task Cerca()
+    {
+        int numParametri = 0;
+        if(!string.IsNullOrEmpty(ViewModel.Search.Fields.CodiceFiscale))
+        {
+            if(CodiceFiscaleUtils.ControlloFormaleOk(ViewModel.Search.Fields.CodiceFiscale))
+            {
+                numParametri++;
+            }
+            else
+            {
+                await SweetAlertService.ShowAlert(new AlertArgs
+                {
+                    Title = "Errore",
+                    Text = "Codice Fiscale inserito formalmente non corretto",
+                    DangerMode = true,
+                    Button = new { Text = "Chiudi" }
+                });
+                return;
+            }
+        }
+        
+        if(!string.IsNullOrEmpty(ViewModel.Search.Fields.Aree))
+        {
+            numParametri++;
+        }
+        if(!string.IsNullOrEmpty(ViewModel.Search.Fields.IdEnteFormatore))
+        {
+            numParametri++;
+        }        
+        if(!string.IsNullOrEmpty(ViewModel.Search.Fields.Destinatario))
+        {
+            numParametri++;
+        }        
+        if(!string.IsNullOrEmpty(ViewModel.Search.Fields.GruppoAnimale))
+        {
+            numParametri++;
+        }
+        if(!string.IsNullOrEmpty(ViewModel.Search.Fields.IdNorma))
+        {
+            numParametri++;
+        }
+        
+        if (numParametri < 1)
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Selezionare almeno un parametro per la ricerca",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        if (mainLayout != null)
+        {
+            mainLayout.ToggleLoading(true);
+        }
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI);
+        ViewModel.ShowResults = true;
+        ViewModel.Search.Values = ViewModel.RicercaSoggettiFormati(ViewModel.Search.Fields!);
+        try
+        {
+            var json = JsonSerializer.Serialize(ViewModel.Search);
+            var compressed = await JsRuntime.InvokeAsync<string>("compressString", json);
+            await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI, compressed);
+            
+        }
+        catch (JSException ex) when (ex.Message.Contains("quota"))
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Impossibile salvare i dati della ricerca in locale: spazio di archiviazione esaurito. Si prega di liberare spazio e riprovare.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+        
+        StateHasChanged();
+        _grid.CurrentPage = ViewModel.Search.Page;
+        StateHasChanged();
+        mainLayout.ToggleLoading(false);
+    }
+    
+    private async Task Clear()
+    {
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI);
+        ViewModel.ShowResults = false;
+        ViewModel.Search.Values = new ();
+        ViewModel.Search.Fields = new ();
+        if(mainLayout.isEnteFormatore)
+        {
+            ViewModel.Search.Fields.IdEnteFormatore = mainLayout.IdEnteFormatore.ToString();
+            fissoEnteFormatore = true;
+        }
+        StateHasChanged();
+    }
+    
+    async Task ShowProgrammaFormativo(string id)
+    {
+        if (mainLayout != null)
+        {
+            ViewModel.Search.Page = _grid.CurrentPage;
+            await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI);
+            var json = JsonSerializer.Serialize(ViewModel.Search);
+            var compressed = await JsRuntime.InvokeAsync<string>("compressString", json);
+            await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI, compressed);
+            mainLayout.ToggleLoading(true);
+            navigationManager.LocationChanged += OnNavigate;
+            NavigationManager.NavigateTo($"/ViewEventoFormativo/{id}");
+        }
+    }
+    async Task ShowSoggettoFormato(string id)
+    {
+        if (mainLayout != null)
+        {
+            ViewModel.Search.Page = _grid.CurrentPage;
+            await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI);
+            var json = JsonSerializer.Serialize(ViewModel.Search);
+            var compressed = await JsRuntime.InvokeAsync<string>("compressString", json);
+            await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCHSOGGETTIFORMATI, compressed);
+            mainLayout.ToggleLoading(true);
+            navigationManager.LocationChanged += OnNavigate;
+            NavigationManager.NavigateTo($"/ViewSoggettoFormato/{id}");
+        }
+    }
+
+    private void OnNavigate(object sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        navigationManager.LocationChanged -= OnNavigate;
+        if (mainLayout != null)
+        {
+            mainLayout.ToggleLoading(false);
+        }
+    }
+    
+    private async Task Export(string type)
+    {
+        IQueryable data = (from sfb in _grid.View
+            select new
+            {
+                SOGGETTO = sfb.Cognome + " " + sfb.Nome + " (" + sfb.CodiceFiscale + ")",
+                EVENTO_FORMATIVO = sfb.Titolo,
+                NORMA = sfb.Norma,
+                NOME_ENTE_FORMATORE = sfb.NomeEnteFormatore,
+                ENTE_VALIDATORE = sfb.Aree,
+                DESTINATARIO = sfb.Destinatario,
+                GRUPPO_ANIMALE = sfb.GruppoAnimale,
+                DATA_SUPERAMENTO_CORSO = sfb.DataSuperamentoCorso,
+                DATA_SCADENZA_FORMAZIONE = sfb.DataScadenzaFormazione
+            }).AsQueryable();
+        
+        var fs = type switch
+        {
+            "excel" => Service.ToExcel(data),
+            "csv" => Service.ToCSV(data)
+        };
+        
+        var fileName = type switch
+        {
+            "excel" => $"RicercaSoggettiFormati_{GeneralUtils.getTimeString(DateTime.Now)}.xlsx",
+            "csv" => $"RicercaSoggettiFormati_{GeneralUtils.getTimeString(DateTime.Now)}.csv"
+        };
+        await DownloadFileService.DownloadFile(fileName, fs.FileStream, null);
+    }
+}

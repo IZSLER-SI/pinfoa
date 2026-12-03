@@ -1,0 +1,117 @@
+# This repository adheres to the publiccode.yml standard by including this
+# metadata file that makes public software easily discoverable.
+# More info at https://github.com/italia/publiccode.yml
+
+publiccodeYmlVersion: "0"
+
+name: PINFOA
+url: "https://github.com/IZSLER-SI/pinfoa"
+landingURL: "https://www.izsler.it/pinfoa/"
+softwareVersion: "2.6.3"
+releaseDate: "2026-11-24"
+platforms:
+  - web
+
+categories:
+  - learning-management-system
+  - event-management
+  - workflow-management
+  - data-collection
+
+developmentStatus: stable
+softwareType: "standalone/web"
+
+intendedAudience:
+  countries:
+    - IT
+  scope:
+    - healthcare
+    - agriculture
+    - education
+
+description:
+  it:
+    shortDescription: >-
+      Piattaforma nazionale per la formazione di operatori, trasportatori e
+      professionisti degli animali (DM 6 settembre 2023).
+    longDescription: |
+      PINFOA (Piattaforma Nazionale Formazione Operatori, Trasportatori,
+      Professionisti degli animali) è l'applicazione web che gestisce la
+      formazione in materia di sanità e benessere animale prevista dal DM
+      6 settembre 2023. Consente di trasmettere, raccogliere, validare e
+      pubblicare i programmi formativi e di tenere il registro dei soggetti
+      formati.
+
+      Gli enti formatori si registrano sulla piattaforma, inseriscono i
+      programmi formativi (eventi) con docenti, destinatari, gruppi animali e
+      aree di competenza, e ne gestiscono le edizioni. Le Regioni e Province
+      autonome, come enti validatori, esaminano e validano i programmi; i
+      programmi non esaminati entro i termini sono validati automaticamente da
+      un processo schedulato. I programmi validati sono pubblicati in un
+      catalogo consultabile senza autenticazione.
+
+      Al termine dei corsi l'ente formatore registra i soggetti formati, anche
+      tramite import da file CSV; gli elenchi sono consultabili dagli utenti
+      autenticati (referenti ASL, Regioni, Ministero della salute e
+      consultatori). La piattaforma invia notifiche email sui cambi di stato e
+      riepiloghi periodici agli enti validatori, ed espone API REST con
+      autenticazione JWT per l'integrazione con piattaforme formative esterne.
+
+      L'accesso alle aree riservate avviene con SPID e CIE tramite un servizio
+      di autenticazione esterno; per sviluppo e installazioni di prova è
+      disponibile l'accesso con email e password. L'applicazione è sviluppata
+      in .NET (Blazor Server) su database Microsoft SQL Server ed è
+      distribuita come immagine Docker.
+    documentation: "https://github.com/IZSLER-SI/pinfoa/blob/main/README.md"
+    features:
+      - Registrazione e accreditamento degli enti formatori
+      - Inserimento dei programmi formativi e delle edizioni
+      - Validazione dei programmi da parte degli enti validatori regionali
+      - Validazione automatica alla scadenza dei termini
+      - Catalogo pubblico dei programmi validati
+      - Registro dei soggetti formati con import da CSV
+      - Notifiche email e riepiloghi periodici
+      - API REST per piattaforme formative esterne
+      - Accesso con SPID e CIE
+
+organisation:
+  name: IZSLER - Istituto Zooprofilattico Sperimentale della Lombardia e dell'Emilia Romagna "Bruno Ubertini"
+  uri: "urn:x-italian-pa:izs_loer"
+
+legal:
+  license: GPL-3.0-or-later
+  mainCopyrightOwner: IZSLER - Istituto Zooprofilattico Sperimentale della Lombardia e dell'Emilia Romagna "Bruno Ubertini"
+
+maintenance:
+  type: internal
+  contacts:
+    - name: Invisiblefarm S.r.l.
+      email: info@invisiblefarm.it
+      phone: "+390307776307"
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - it
+
+dependsOn:
+  open:
+    - name: .NET
+      versionMin: "10.0"
+    - name: Docker
+      optional: true
+  proprietary:
+    - name: Microsoft SQL Server
+      versionMin: "2019"
+
+usedBy:
+  - IZSLER
+
+IT:
+  countryExtensionVersion: "1.0"
+  piattaforme:
+    spid: true
+    cie: true
+    anpr: false
+    pagopa: false
+    io: false

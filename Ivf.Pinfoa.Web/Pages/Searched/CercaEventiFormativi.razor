@@ -1,0 +1,378 @@
+﻿@page "/CercaEventiFormativi"
+
+@using System.Globalization
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using Radzen.Blazor
+@using SweetAlert.Blazor
+
+@inject TooltipService TooltipService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SearchProgrammiFormativiViewModel ViewModel
+@inject NavigationManager NavigationManager
+@inject SweetAlertService SweetAlertService
+@inject IJSRuntime JSRuntime
+
+@* @layout BlankLayout *@
+
+<PageTitle>@_title</PageTitle>
+
+<div class="container-step">
+
+    <div class="d-flex flex-row align-items-center gap-3">
+        <h2 class="mb-0">@_title</h2>
+    </div>
+
+
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3></h3>
+        </RadzenText>
+
+        <div class="row align-content-center">
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Norma" />
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.IdNorma" Data="@_normeList"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownNorma"
+                                Change="@(args => OnNormaChanged(args))"
+                                Placeholder="Seleziona Norma" AllowVirtualization="true" class="w-100"/>
+            </div>
+            
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Destinatario"/>
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.Destinatario"
+                                Data="@_destinatariList"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                Change="@(args => OnDestinatarioChanged(args))"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownDestinatario"
+                                Placeholder="Seleziona destinatario" AllowVirtualization="true" class="w-100"/>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Gruppo Animali"/>
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.GruppoAnimale"
+                                Data="@_gruppoAnimaliList"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownGruppo"
+                                Placeholder="Seleziona gruppo animale" AllowVirtualization="true" class="w-100"/>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Metodologia Didattica"/>
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.CodMetodologiaDidattica"
+                                Data="@(ViewModel.GetAllDzGeneric(DzType.MET_DIDATT, true))"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownMetDid"
+                                Placeholder="Seleziona metodologia" AllowVirtualization="true" class="w-100"/>
+            </div>
+            
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Regione/provincia autonoma"/>
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.Aree"
+                                Data="@(ViewModel.ListAree)"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownRegion"
+                                Placeholder="Seleziona regione/provincia autonoma" AllowVirtualization="true" class="w-100"/>
+            </div>
+            <div class="col-md-4 mb-3">
+                
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Anno Periodo"/>
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.AnnoEvento" Data="_rangeYear"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownMetDid"
+                                Placeholder="Seleziona Anno" AllowVirtualization="true" class="w-100"/>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Mese Periodo"/>
+                <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.MeseEvento" Data="_rangeMonth"
+                                TextProperty="Valore" ValueProperty="Codice" Name="DropDownMetDid"
+                                Placeholder="Seleziona Mese" AllowVirtualization="true" class="w-100"/>
+            </div>
+
+        </div>
+
+        <div class="button-container">
+            <pr />
+            <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Pulisci" Click="() => Clear()" />
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Ricerca" Click="async() => await Cerca()" />
+            </div>
+        </div>
+    </RadzenCard>
+
+    
+    <RadzenCard Class="step-container" Visible="@(ViewModel.ShowResults)">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3></h3>
+        </RadzenText>
+
+        <RadzenDataGrid @ref="_grid" AllowPaging="true" PageSize="20" Data="ViewModel.Search.Values"  TItem="ProgrammiFormativiBean">
+            <EmptyTemplate>
+                <p style="color: lightgrey; font-size: 24px; text-align: center; margin: 2rem;">Nessun Evento Formativo trovato</p>
+            </EmptyTemplate>
+            <Columns>
+                <RadzenDataGridColumn TItem="ProgrammiFormativiBean" Property="Titolo" Title="TITOLO" MinWidth="210px">
+                    <Template Context="data">
+                        <div style="white-space: normal;">
+                            @data.Titolo (@data.NormaBreve)
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ProgrammiFormativiBean" Property="EnteFormatore" Title="ENTE FORMATORE" Width="210px" >
+                    <Template Context="data">
+                        <div style="white-space: normal;">
+                            @data.EnteFormatore
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ProgrammiFormativiBean" Property="DataEvento" Title="DATA INIZIO E FINE" Width="160px" >
+                    <Template Context="data">
+                        @(data.DataInizio.HasValue ? data.DataInizio.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty)
+                        <br/>
+                        @(data.DataFine.HasValue ? data.DataFine.Value.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA) : string.Empty)
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ProgrammiFormativiBean" Property="DescMetodologiaDidattica" Title="METODOL. DIDATTICA" Width="150px" />
+                <RadzenDataGridColumn TItem="ProgrammiFormativiBean" Property="Aree" Title="REGIONE/PROV.AUT." Width="150px" />
+                <RadzenDataGridColumn TItem="ProgrammiFormativiBean" Title="AZIONI" Width="120px">
+                    <Template Context="data">
+                        <RadzenButton MouseEnter="@(args => ShowTooltipView(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" Click="async () => await ShowProgrammaFormativo(data.Id)"  Icon="visibility" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+
+                        @if (data.Endpoint != null) 
+                        {
+                            <RadzenButton 
+                                MouseEnter="@(args => ShowTooltipDownload(args, new TooltipOptions() { Style = "color: var(--primary); background: #FFF" }))" 
+                                Click="async () => await DownloadLocandina(data)"  
+                                Icon="download" 
+                                ButtonStyle="ButtonStyle.Primary" 
+                                class="icon-button" 
+                            />
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenCard>
+</div>
+
+@code
+{
+    [CascadingParameter] MainLayout? MainLayout { get; set; }
+    RadzenDataGrid<ProgrammiFormativiBean> _grid;
+    List<dzGenericDTO> _rangeYear = new();
+    List<dzGenericDTO> _rangeMonth = new();
+    List<dzGenericDTO> _normeList = new();
+    List<dzGenericDTO> _destinatariList = new();
+    List<dzGenericDTO> _gruppoAnimaliList = new();
+    string _title = "Eventi Formativi";
+    void ShowTooltipView(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza evento formativo", options);
+    void ShowTooltipDownload(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Scarica Locandina Evento", options);
+
+    protected override void OnInitialized()
+    {
+        ViewModel.Search.Fields ??= new();
+        ViewModel.Search.Fields.Stato = true;
+        LoadRangeDate();
+        
+        // Inizializza le liste con tutti i valori
+        _destinatariList = ViewModel.GetAllDzGeneric(DzType.RUODESTFOR, true);
+        _normeList = ViewModel.GetNorme();
+        _gruppoAnimaliList = ViewModel.GetAllDzGenericFilteredVlr0(DzType.GRPANIMALE, 1, true);
+        
+        StateHasChanged();
+    }
+    
+    private void LoadRangeDate()
+    {
+        var date = DateTime.Now.AddMonths(-1);
+        _rangeYear.Add(new dzGenericDTO()
+        {
+            Codice = "",
+            Valore = " -- "
+        });
+        
+        _rangeMonth.Add(new dzGenericDTO()
+        {
+            Codice = "",
+            Valore = " -- "
+        });
+        
+        // Set the culture to Italian
+        CultureInfo.CurrentCulture = new CultureInfo("it-IT");
+        CultureInfo.CurrentUICulture = new CultureInfo("it-IT");
+        
+        for (var i = 2024; i < 2034; i++)
+        {
+            _rangeYear.Add(new dzGenericDTO()
+            {
+                Codice = i.ToString(),
+                Valore = i.ToString()
+            });
+            date = date.AddMonths(1);
+        }
+        
+        for (var i = 1; i <= 12; i++)
+        {
+            _rangeMonth.Add(new dzGenericDTO()
+            {
+                Codice = i.ToString().PadLeft(2, '0'),
+                Valore = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(i))
+            });
+        }
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var storage =  await LocalStorage.GetItemAsync<Search<ProgrammiFormativiBean>>(LocalStorageUtils.CERCAPROGRAMMIFORMATIVI);
+            if (storage != null)
+            {
+                ViewModel.Search = storage;
+                if (ViewModel.Search.Values != null && ViewModel.Search.Values.Any())
+                {
+                    ViewModel.ShowResults = ViewModel.Search.Values.Any();
+                    StateHasChanged();  
+                    await _grid.GoToPage(ViewModel.Search.Page);
+                }
+                else
+                {
+                    await Cerca();
+                }
+            }
+            else
+            {
+                await Cerca();
+            }
+        }
+    }
+
+    async Task DownloadLocandina(ProgrammiFormativiBean pf)
+    {
+        @if (pf.Endpoint != null)
+        {
+            JSRuntime.InvokeVoidAsync("window.open", "/download/file/" + pf.Endpoint, "_blank");
+        }
+    }
+
+    async Task ShowProgrammaFormativo(int id)
+    {
+        if (MainLayout != null)
+        {
+            MainLayout.ToggleLoading(true);
+            NavigationManager.NavigateTo($"VisualizzaEventoFormativo/{id}");
+        }
+    }
+    
+    private async Task Cerca()
+    {
+        if (MainLayout != null)
+        {
+            MainLayout.ToggleLoading(true);
+        }
+
+        if (!string.IsNullOrEmpty(ViewModel.Search.Fields.MeseEvento) && string.IsNullOrEmpty(ViewModel.Search.Fields.AnnoEvento))
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Attenzione",
+                Text = "Selezionare l'anno per poter effettuare la ricerca per mese",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            MainLayout.ToggleLoading(false);
+            return;
+        }
+        
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.CERCAPROGRAMMIFORMATIVI);
+        ViewModel.ShowResults = true;
+        var a = ViewModel.FindProgrammiFormativi(ViewModel.Search.Fields!).ToList();
+        ViewModel.Search.Values = a
+            .Where(x => x.CodStatoProgramma is 8 or 9)
+            .OrderBy(x => x.DataInizio)
+            .ToList();
+        await LocalStorage.SetItemAsync(LocalStorageUtils.CERCAPROGRAMMIFORMATIVI, ViewModel.Search);
+        StateHasChanged();
+        _grid.CurrentPage = ViewModel.Search.Page;
+        MainLayout.ToggleLoading(false);
+        StateHasChanged();
+    }
+    
+    private async Task Clear()
+    {
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.CERCAPROGRAMMIFORMATIVI);
+        ViewModel.ShowResults = false;
+        ViewModel.Search.Values = new ();
+        ViewModel.Search.Fields = new ();
+        ViewModel.Search.Fields.Stato = true;
+        
+        // Reset delle liste
+        _destinatariList = ViewModel.GetAllDzGeneric(DzType.RUODESTFOR, true);
+        _gruppoAnimaliList = ViewModel.GetAllDzGenericFilteredVlr0(DzType.GRPANIMALE, 1, true);
+        
+        await Cerca();
+    }
+    
+    private async Task OnNormaChanged(object args)
+    {
+        if (args == null || string.IsNullOrEmpty(args.ToString()))
+        {
+            // Reset quando non c'è norma selezionata
+            _destinatariList = ViewModel.GetAllDzGeneric(DzType.RUODESTFOR, true);
+            _gruppoAnimaliList = ViewModel.GetAllDzGenericFilteredVlr0(DzType.GRPANIMALE, 1, true);
+            ViewModel.Search.Fields!.Destinatario = null;
+            ViewModel.Search.Fields!.GruppoAnimale = null;
+        }
+        else
+        {
+            // Filtra destinatari in base alla norma
+            _destinatariList = ViewModel.GetDestinatariByNorma(args.ToString());
+            ViewModel.Search.Fields!.Destinatario = null;
+            ViewModel.Search.Fields!.GruppoAnimale = null;
+            _gruppoAnimaliList = ViewModel.GetAllDzGenericFilteredVlr0(DzType.GRPANIMALE, 1, true);
+        }
+        
+        await InvokeAsync(StateHasChanged);
+    }
+    
+    private async Task OnDestinatarioChanged(object args)
+    {
+        if (args == null || string.IsNullOrEmpty(args.ToString()))
+        {
+            // Reset quando non c'è destinatario selezionato
+            _gruppoAnimaliList = ViewModel.GetAllDzGenericFilteredVlr0(DzType.GRPANIMALE, 1, true);
+            ViewModel.Search.Fields!.GruppoAnimale = null;
+        }
+        else
+        {
+            // Filtra gruppo animali in base al destinatario usando GetGruppoSpecie
+            var gruppoSpecieList = ViewModel.GetGruppoSpecieByDestinatario(args.ToString());
+            
+            // Trasforma in dzGenericDTO per il dropdown, prendendo solo i figli (con Codice_Padre popolato)
+            _gruppoAnimaliList = gruppoSpecieList
+                
+                .Select(gs => new dzGenericDTO
+                {
+                    Codice = gs.Codice,
+                    Valore = gs.Valore
+                })
+                .ToList();
+                
+            // Aggiungi l'elemento default all'inizio
+            _gruppoAnimaliList.Insert(0, new dzGenericDTO { Codice = "", Valore = " -- " });
+            ViewModel.Search.Fields!.GruppoAnimale = null;
+        }
+        
+        await InvokeAsync(StateHasChanged);
+    }
+}

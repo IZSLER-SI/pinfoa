@@ -1,0 +1,283 @@
+﻿@using Ivf.Pinfoa.Web.Models.DTO
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject ProgrammaFormativoViewModel ViewModel
+@inject TooltipService TooltipService
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Dati Generali</h3>
+    </RadzenText>
+    
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Metodologia didattica"/>
+            <RadzenDropDown Data="MetodologiaDidattica" @bind-Value="Model.Step2ProgrammaFormativo.MetodologiaDidattica"
+                            TextProperty="Valore" class="w-100" Change="@(args => OnChange(args))" Disabled="ReadOnly"/>
+        </div>
+        
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="@(infoRiduzione?.Val2)" />
+            <br/>
+            @if (isVisible20)
+            {
+                <div>
+                <RadzenLabel Text="Riduzione orario 20%" />
+                    @if(!ReadOnly)
+                    {
+                        <RadzenSwitch 
+                        @bind-Value="Model.Step2ProgrammaFormativo.FlgRiduzioneOrario20"
+                        Change="@(args => OnChangeRiduzioneOrario20((bool)args))"
+                        InputAttributes="@(new Dictionary<string, object>() { { "aria-label", "Switch value" } })"
+                        Disabled="ReadOnly"/>
+                    }
+                    else
+                    {
+                        <RadzenLabel Text=": "/>
+                        <RadzenLabel Text="@GeneralUtils.booleanToSiNo(Model.Step2ProgrammaFormativo.FlgRiduzioneOrario20)" />
+                    }  
+                </div>
+                <br/>
+            }
+            else if (isVisible30)
+            {
+                <div>
+                    <RadzenLabel Text="Riduzione orario 30%"/>
+                    @if (!ReadOnly)
+                    {
+                        <RadzenSwitch
+                            @bind-Value="Model.Step2ProgrammaFormativo.FlgRiduzioneOrario30"
+                            Change="@(args => OnChangeRiduzioneOrario30((bool)args))"
+                            InputAttributes="@(new Dictionary<string, object>() { { "aria-label", "Switch value" } })"
+                            Disabled="ReadOnly"/>
+                    }
+                    else
+                    {
+                        <RadzenLabel Text=": "/>
+                        <RadzenLabel Text="@GeneralUtils.booleanToSiNo(Model.Step2ProgrammaFormativo.FlgRiduzioneOrario30)"/>
+                    }
+                </div>
+                <br/>
+            }
+            <RadzenLabel>
+                @if (infoRiduzione != null)
+                {
+                    @((MarkupString)infoRiduzione.Val3)
+                }
+            </RadzenLabel>
+        </div>
+    </div>
+
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Regione/Provincia Autonoma di svolgimento dell'evento"/>
+            @if (Model.Step2ProgrammaFormativo.MetodologiaDidattica != null)
+            {
+                @if (Model.Step2ProgrammaFormativo.MetodologiaDidattica.Codice.Equals("FAD"))
+                {
+                    <br/>
+                    <RadzenLabel Text="@GeneralUtils.LABEL_NAZIONALE"/>
+                }
+                else
+                {
+                    <RadzenDropDown Multiple="true" AllowClear="true" Chips="true" Data="AreaCompetenza"
+                                    Change="@(args => OnChangeGroupSelectionUnique(args))"
+                                    @bind-Value="Model.Step2ProgrammaFormativo.AreaCompetenza" TextProperty="Valore" class="w-100" 
+                                    Disabled="(ReadOnly || disableRegioniProvAut)" AllowSelectAll="false" /> 
+                }
+            }
+            else
+            {
+                <RadzenDropDown Multiple="true" AllowClear="true" Chips="true" Data="AreaCompetenza"
+                                Change="@(args => OnChangeGroupSelectionUnique(args))"
+                                @bind-Value="Model.Step2ProgrammaFormativo.AreaCompetenza" TextProperty="Valore" class="w-100" 
+                                Disabled="true" AllowSelectAll="false"  />
+            }
+            
+        </div>
+           
+        @if (ReadOnly)
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="@title" />
+                <RadzenTextBox Disabled="ReadOnly" @bind-Value="Model.Step2ProgrammaFormativo.GruppoValore" class="w-100" />
+            </div>
+        }
+        else
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="@title" />
+                @if(!ReadOnly && Model.Step1ProgrammaFormativo.Norma?.Codice != _latestNormaId)
+                {
+                    <RadzenButton Icon="info" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" MouseEnter="@(args => ShowTooltip(args) )" />
+                }
+                <RadzenDropDown @bind-Value="Model.Step2ProgrammaFormativo.GruppiSelezionati" Multiple="true" 
+                                Chips="true" AllowSelectAll="false"
+                                AllowClear="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                Name="DropDownGroupingMultiSelect" Data="GroupedData" DisabledProperty="HasChildren"  
+                                class="gruppo-specie-animali"
+                                TextProperty="Valore" Style="width: 100%; max-width: 400px;" Change="@(args => OnChangeGroupSelection(args))" >
+                    <Template Context="groupData">
+                        @if (groupData.Padre == null)
+                        {
+                            <div><b>@groupData.Valore</b></div>
+                        }
+                        else
+                        {
+                            <div>- @groupData.Valore</div>
+                        }
+                    </Template>
+                    
+                </RadzenDropDown>
+            </div>
+        }
+        
+        
+    </div>
+</div>
+
+@code 
+{
+    [Parameter] public required StepsProgrammaFormativoEvento Model { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = false;
+    
+    public IEnumerable<dzGenericDTO> MetodologiaDidattica { get; set; } = new List<dzGenericDTO>();
+    public IEnumerable<dzGenericDTO> AreaCompetenza { get; set; } = new List<dzGenericDTO>();
+    private List<GroupData> GroupedData { get; set; } = new ();
+    private IEnumerable<V_cfg_pf_gruppi_animali> GruppoSpecie { get; set; } = new List<V_cfg_pf_gruppi_animali>();
+    private bool isVisible20 { get; set; } = false;
+    private bool isVisible30 { get; set; } = false;
+    public bool disableRegioniProvAut { get; set; } = false;
+    private string? labelInfoDurataCorso  { get; set; } = string.Empty;
+    private string? labelInfoRiduzioneOrario  { get; set; } = string.Empty;
+    private DzClassification? infoRiduzione  { get; set; } = new DzClassification();
+    private string title = "Gruppo specie di animali";
+    private string _latestNormaId = string.Empty;
+    protected override async Task OnInitializedAsync()
+    {
+        MetodologiaDidattica = ViewModel.GetAllDzGeneric(DzType.MET_DIDATT);
+        AreaCompetenza = ViewModel.GetAllDzGeneric(DzType.REGIONI_2);
+        _latestNormaId = ViewModel.GetLatestNormaId();
+        if (Model.Step1ProgrammaFormativo.Norma.Codice == "4")
+        {
+            title = "Gruppo di specie prevalente";
+        }
+        
+        GruppoSpecie =  ViewModel.GetGruppoSpecie(Model.Step1ProgrammaFormativo.RuoloDestinazione!.Codice);
+        infoRiduzione =  ViewModel.GetInfoRiduzione(Model.Step1ProgrammaFormativo.RuoloDestinazione!.Codice);
+        if(infoRiduzione!=null)
+        {
+            switch (infoRiduzione.Val0)
+            {
+                case 20:
+                    isVisible20 = true;
+                    isVisible30 = false;
+                    break;
+                case 30:
+                    isVisible30 = true;
+                    isVisible20 = false;
+                    break;
+                case 0:
+                    isVisible20 = false;
+                    isVisible30 = false;
+                    break;
+            }
+            labelInfoRiduzioneOrario = infoRiduzione.Val3;
+            labelInfoDurataCorso = infoRiduzione.Val2;
+        } 
+        
+        GroupedData = GruppoSpecie.Select(gs => new GroupData()
+        {
+            Codice = gs.Codice,
+            Valore = gs.Valore,
+            Padre = gs.Codice_Padre,
+            HasChildren = GruppoSpecie.Any(g => g.Codice_Padre == gs.Codice)
+        }).ToList();
+    }
+
+    private async Task OnChange(object args)
+    {
+        var valore = args as dzGenericDTO;
+        Model.Step5ProgrammaFormativo.MetodologiaDidattica = valore.Codice;
+        if (!string.IsNullOrEmpty(valore.Codice) && valore.Codice.Equals("FAD"))
+        {
+            Model.Step2ProgrammaFormativo.AreaCompetenza = AreaCompetenza.ToList();
+            disableRegioniProvAut = true;
+        }
+        else if (!string.IsNullOrEmpty(valore.Codice) && valore.Codice.Equals("INPRESENZA"))
+        {
+            disableRegioniProvAut = false;
+            Model.Step2ProgrammaFormativo.AreaCompetenza = new List<dzGenericDTO>();
+        }
+    }
+    
+    private void OnChangeRiduzioneOrario20(bool value)
+    {
+        Model.Step2ProgrammaFormativo.FlgRiduzioneOrario20 = value;
+
+        if (value)
+        {
+            Model.Step2ProgrammaFormativo.FlgRiduzioneOrario30 = false;
+        }
+    }
+
+    private void OnChangeRiduzioneOrario30(bool value)
+    {
+        Model.Step2ProgrammaFormativo.FlgRiduzioneOrario30 = value;
+
+        if (value)
+        {
+            Model.Step2ProgrammaFormativo.FlgRiduzioneOrario20 = false;
+        }
+    }
+    
+    private void OnChangeGroupSelection(object args)
+    {
+        var selectedGroups = Model.Step2ProgrammaFormativo.GruppiSelezionati;
+        if (selectedGroups != null)
+        {
+            var hasNullPadre = selectedGroups.Any(g => g.Padre == null);
+            var hasNonNullPadre = selectedGroups.Any(g => g.Padre != null);
+
+            if (hasNullPadre && hasNonNullPadre)
+            {
+                // Remove the last selected item
+                selectedGroups.RemoveAt(selectedGroups.Count - 1);
+
+                // Or show a warning message to the user
+                // Note: You need to implement the ShowWarningMessage method
+                //ShowWarningMessage("Cannot select both types of groups at the same time.");
+            }
+
+            if (selectedGroups.Count(g => g.Padre == null) > 1)
+            {
+                selectedGroups.RemoveAt(selectedGroups.Count - 1);
+            }
+            StateHasChanged();
+        }
+    }
+    
+    private void OnChangeGroupSelectionUnique(object args)
+    {
+        var selectedGroups = Model.Step2ProgrammaFormativo.AreaCompetenza;
+        if (Model.Step2ProgrammaFormativo.MetodologiaDidattica.Codice != GeneralUtils.CODICEPRESENTE)
+        {
+            return;
+        }
+        if (selectedGroups != null)
+        {
+            if (selectedGroups.Count() > 1)
+            {
+                selectedGroups.RemoveAt(0);
+            }
+
+            StateHasChanged();
+        }
+    }
+    
+    void ShowTooltip(ElementReference elementReference) => TooltipService.Open(elementReference, ViewModel.InfoMessageGruppoAnimali(), new TooltipOptions(){ Position = TooltipPosition.Right, Duration = 30000, Style = "background: whitesmoke; white-space: wrap; color:black; border: 1px solid #4E5ECC; padding: 5px; width: 300px;"});
+}

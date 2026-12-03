@@ -1,0 +1,97 @@
+@page "/aggiungiDelegato/{IdEnteFormatore:int}"
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models.DTO
+@using SweetAlert.Blazor
+@using System.ComponentModel.DataAnnotations
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+@inject PinfoaDbContext dbContext
+@inject SweetAlertService SweetAlertService
+@inject ILogger<AggiungiDelegato> Logger
+@inject UserManager<ApplicationUser> UserManager
+@inject IUserStore<ApplicationUser> UserStore
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Aggiungi Delegato</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Aggiungi Delegato</h2>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3>Dati Utente</h3>
+                </RadzenText>
+
+                <EditForm Model="formModel" OnValidSubmit="HandleValidSubmit" Context="editContext">
+                    <DataAnnotationsValidator />
+
+                    <div class="row align-content-center">
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Nome" /><span style="color:red">*</span><br />
+                            <RadzenTextBox MaxLength="50" @bind-Value="formModel.Nome" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.Nome)" class="text-danger" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Cognome" /><span style="color:red">*</span><br />
+                            <RadzenTextBox MaxLength="50" @bind-Value="formModel.Cognome" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.Cognome)" class="text-danger" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Codice Fiscale" /><span style="color:red">*</span><br />
+                            <RadzenTextBox MaxLength="16" @bind-Value="formModel.CodiceFiscale" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.CodiceFiscale)" class="text-danger" />
+                        </div>
+                    </div>
+                    <div class="row align-content-center">
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Indirizzo Email" /><span style="color:red">*</span><br />
+                            <RadzenTextBox MaxLength="100" @bind-Value="formModel.Email" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.Email)" class="text-danger" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Indirizzo PEC" /><br />
+                            <RadzenTextBox MaxLength="100" @bind-Value="formModel.Pec" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.Pec)" class="text-danger" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Numero di recapito telefonico" /><span style="color:red">*</span><br />
+                            <RadzenTextBox MaxLength="20" @bind-Value="formModel.RecapitoTelefonico" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.RecapitoTelefonico)" class="text-danger" />
+                        </div>
+                    </div>
+                    <div class="row align-content-center">
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Ruolo" /><span style="color:red">*</span><br />
+                            <RadzenDropDown Data="dzRuoloSoggetto" @bind-Value="formModel.RuoloSoggetto" TextProperty="Valore" ValueProperty="Codice" class="w-100" />
+                            <ValidationMessage For="@(() => formModel.RuoloSoggetto)" class="text-danger" />
+                        </div>
+                    </div>
+
+                    <div class="button-container">
+                        <div class="justify-content-end gap-2 d-flex flex-row my-5">
+                            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="@GoBackPage" />
+                            <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Salva" ButtonType="ButtonType.Submit" Disabled="@isSaving" />
+                        </div>
+                    </div>
+                </EditForm>
+            </RadzenCard>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public int IdEnteFormatore { get; set; }
+
+    private DelegatoInputModel formModel = new();
+    private bool isSaving = false;
+
+    public async Task GoBackPage()
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
+    }
+}

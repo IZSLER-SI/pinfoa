@@ -1,0 +1,99 @@
+@page "/SearchPortFolioFormativo"
+
+@using System.Text.RegularExpressions
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using SweetAlert.Blazor
+
+@inject SweetAlertService SweetAlertService
+@inject NavigationManager NavigationManager
+@inject SearchPortFolioFormativoViewModel ViewModel
+
+<PageTitle>Ricerca PortFolio Formativo</PageTitle>
+
+<div class="container-step">
+    <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+        <h2 class="mb-0">Ricerca Portfolio Formativo</h2>
+    </div>
+
+    <RadzenCard Class="step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3></h3>
+        </RadzenText>
+
+        <div class="row align-content-center">
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="Codice Fiscale" />
+                <RadzenTextBox @bind-Value="_codiceFiscale" MaxLength="16" class="w-100" />
+            </div>
+        </div>
+
+        <div class="button-container">
+            <pr />
+            <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Ricerca" Click="async () => await Cerca()" />
+            </div>
+        </div>
+    </RadzenCard>
+</div>
+
+@code {
+    [CascadingParameter] MainLayout Layout { get; set; } = null!;
+    private string _codiceFiscale = string.Empty;
+
+    private async Task Cerca()
+    {
+        Layout.ToggleLoading(true);
+
+        bool codiceFiscaleNullo = string.IsNullOrEmpty(_codiceFiscale);
+        if (codiceFiscaleNullo)
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Codice fiscale non valorizzato",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+
+            Layout.ToggleLoading(false);
+            return;
+        }
+        
+        var isMatch = CodiceFiscaleUtils.ControlloFormaleOk(_codiceFiscale);
+
+        if (!isMatch)
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Codice fiscale non valido",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+
+            Layout.ToggleLoading(false);
+            return;
+        }
+
+        var existSoggettoFormato = await ViewModel.FindSoggetto(_codiceFiscale);
+
+        if (!existSoggettoFormato)
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Attenzione",
+                Text = "Nessun soggetto trovato con il codice fiscale inserito",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+
+            Layout.ToggleLoading(false);
+            return;
+        }
+
+        Layout.ToggleLoading(false);
+
+        NavigationManager.NavigateTo($"/ViewSoggettoFormato/{ViewModel.IdSoggetto}");
+    }
+}

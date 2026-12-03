@@ -1,0 +1,83 @@
+﻿@page "/EditEnteFormatore"
+
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Pages.Shared
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+@inject PinfoaDbContext dbContext
+@inject SweetAlertService SweetAlertService
+@inject ILogger<EditUser> Logger
+@inject ILoggerFactory LoggerFactory
+
+<PageTitle>Edit Utente</PageTitle>
+
+
+<div class="container-step">
+
+    <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+        <h2 class="mb-0">Utente: @($"{model?.step1model?.Nome} {model?.step1model?.Cognome}")</h2>
+    </div>
+    
+    <_RegistrationStep3 model="model"/>
+    <_RegistrationStep4 model="model"/>
+    <_RegistrationStep5 model="model"/>
+    
+    <div class="button-container">
+        <div class="d-flex justify-content-end" style="margin-top: 40px;">
+            <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Salva" Click="async () => { await Salva(); }" />
+        </div>
+    </div>
+    
+</div>
+
+@code {
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        mainLayout.ToggleLoading(false);
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+
+        if (SignInManager.IsSignedIn(user))
+        {
+            await LoadModel(user);
+        }
+    }
+
+    private async Task Salva()
+    {
+        mainLayout.ToggleLoading(true);
+        List<string> validationsResults = [];
+        var step3 = await UserUtility.ValidateModel(model.step3model);
+        var step4 = await UserUtility.ValidateModel(model.step4model);
+        var step5 = await UserUtility.ValidateModel(model.step5model);
+        validationsResults.AddRange(step3);
+        validationsResults.AddRange(step4);
+        validationsResults.AddRange(step5);
+        
+        if (validationsResults.Any())
+        {
+            mainLayout.ToggleLoading(false);
+            StateHasChanged();
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = String.Join("\n", validationsResults),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        
+        var result = await model.Save(model, SweetAlertService, 2);
+        if (result)
+            NavigationManager.NavigateTo("/");
+            mainLayout.ToggleLoading(false);
+    }
+}

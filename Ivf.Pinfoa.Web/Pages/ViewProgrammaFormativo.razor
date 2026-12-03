@@ -1,0 +1,101 @@
+@page "/ViewEventoFormativo/{Id:int}"
+
+@using Ivf.Pinfoa.Web.Pages.Dialogs
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Pages.Shared
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject SweetAlertService SweetAlertService
+@inject ProgrammaFormativoViewModel ViewModel
+@inject IJSRuntime JSRuntime
+@inject DialogService DialogService
+
+<PageTitle>Dati Evento Formativo</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Dati Evento Formativo: @($"{ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Titolo}")</h2>
+                
+                <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Right">
+                        @if(mainLayout.isAmministratore)
+                        {
+                            <RadzenBadge Style="border-radius: 20px; padding: 10px 20px; color: #4e5ecc; background: #EFF0FA; font-weight: bold" Text="@($"{ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Stato.Valore}")" />
+                        }
+                        
+                    </RadzenStack>
+                </div>
+                
+            </div>
+           
+            <_ProgrammaFormativoStep1 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_EnteFormatore Model="ViewModel.StepsProgrammaFormativoEvento" />
+            <_ProgrammaFormativoStep2 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_ProgrammaFormativoStep3 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_ProgrammaFormativoStep4 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_ProgrammaFormativoStep5 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_ProgrammaFormativoStep6 Model="ViewModel.StepsProgrammaFormativoEvento" ReadOnly="true" />
+            <_EventoFormativoAltreInfo ListStorico="ViewModel.StepsProgrammaFormativoEvento.Step3ProgrammaFormativo.Storico" DataPresentazione="@ViewModel.StepsProgrammaFormativoEvento.Step3ProgrammaFormativo.DataPresentazioneProgramma.ToString(GeneralUtils.FORMATO_DATA_ORA_ITALICA)" />
+            @if (ViewModel.StepsProgrammaFormativoEvento.Step1ProgrammaFormativo.Stato.Codice is "8" or "9")
+            {
+                <_SoggettiFormati ListSoggettiFormati="ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo.ListSoggettiFormati" StepsProgramma="ViewModel.StepsProgrammaFormativoEvento" />
+            }
+            
+        </div>
+        <div class="button-container">
+            <div class=" justify-content-end gap-2  d-flex flex-row my-5">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="() => GoBackPage()" />
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+    [Parameter] public int Id { get; set; }
+    
+    private string MetodologiaDidattica { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadModel(Id);
+        MetodologiaDidattica = ViewModel.StepsProgrammaFormativoEvento.Step2ProgrammaFormativo.MetodologiaDidattica?.Valore;
+        DialogService.OnClose += Close;
+        StateHasChanged();
+    }
+    
+    private async Task LoadModel(int id)
+    {
+        try
+        {
+            ViewModel.StepsProgrammaFormativoEvento = new();
+            await ViewModel.LoadProgrammaFormativo(id);
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError(ex.Message);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Error",
+                Text = "Si è verificato un errore imprevisto nel caricamento dell'evento formativo, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+    
+    private void Close(dynamic obj)
+    {
+        ViewModel.LoadSoggettiFormati(ViewModel.StepsProgrammaFormativoEvento.Step4ProgrammaFormativo.Id);
+        StateHasChanged();
+    }
+
+    public async Task GoBackPage()
+    {
+        await JSRuntime.InvokeVoidAsync(GeneralUtils.BACK_HISTORY);
+    }
+}

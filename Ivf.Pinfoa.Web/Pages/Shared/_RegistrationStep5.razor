@@ -1,0 +1,79 @@
+﻿@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models.DTO
+
+@inject PinfoaDbContext dbContext
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Sede Operativa</h3>
+    </RadzenText>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Regioni in cui opera" /><span style="color:red">*</span><br>
+            <RadzenDropDown @bind-Value=@model.step5model.RegioneOperazioniList Data=@model.dzRegioni TextProperty="Valore" ValueProperty="Codice" Name="DropDownMultipleRegions"
+                            Multiple=true AllowClear=true Placeholder="Seleziona regioni" Chips=true class="w-100" SelectedItemsText="elementi selezionati" AllowVirtualization="true" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Indirizzo" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step5model.Indirizzo" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Numero Civico" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="10" @bind-Value="model.step5model.NumeroCivico" class="w-100" />
+        </div>
+    </div>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="CAP" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="5" @bind-Value="model.step5model.Cap" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Provincia" /><span style="color:red">*</span><br>
+            <RadzenDropDown FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" FilterOperator="StringFilterOperator.Contains" AllowFiltering="true" Data="model.dzProvince" @bind-Value="model.step5model.Provincia" TextProperty="Valore" ValueProperty="Codice" class="w-100" Change="async () => { await ProvinciaFormatoreSedeOperativaSelected(); StateHasChanged();}" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Comune" /><span style="color:red">*</span><br>
+            <RadzenDropDown FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" FilterOperator="StringFilterOperator.Contains" AllowFiltering="true" Data="model.dzComuniSedeOperativa" @bind-Value="model.step5model.Comune" TextProperty="Valore" ValueProperty="Codice" class="w-100" />
+        </div>
+    </div>
+    <div class="row align-content-center">
+        
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Numero di telefono" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="20" @bind-Value="model.step5model.RecapitoTelefonico" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Indirizzo Email" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step5model.Email" class="w-100" />
+        </div>
+    </div>
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3 class="pt-4">Referente</h3>
+    </RadzenText>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Nome" /><span style="color:red">*</span><br />
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step5model.NomeReferente" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Cognome" /><span style="color:red">*</span><br />
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step5model.CognomeReferente" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Indirizzo Email" /><span style="color:red">*</span><br />
+            <RadzenTextBox MaxLength="50" @bind-Value="model.step5model.EmailReferente" class="w-100" />
+        </div>
+    </div>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Numero di telefono" /><span style="color:red">*</span><br />
+            <RadzenTextBox MaxLength="20" @bind-Value="model.step5model.RecapitoTelefonicoReferente" class="w-100" />
+        </div>
+    </div>
+
+</div>
+
+@code {
+    [Parameter]
+    public DtoUser model { get; set; }
+}

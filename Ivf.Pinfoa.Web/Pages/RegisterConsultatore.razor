@@ -1,0 +1,146 @@
+﻿@page "/consultatoreregistration"
+
+@using System.Security.Claims
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.ViewModels
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Utility
+@inject NavigationManager NavigationManager
+@inject SweetAlertService SweetAlertService
+@inject DialogService Dialog
+@inject UserViewModel ViewModel
+@inject SignInManager<ApplicationUser> SignInManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Registra Consultatore</PageTitle>
+
+<div class="container-step">
+    <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+        <h2 class="mb-0">Utente consultatore: @($"{ViewModel.User.Nome} {ViewModel.User.Cognome}")</h2>
+    </div>
+
+    <div class="model step-container">
+        <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+            <h3>Informazioni Utente</h3>
+        </RadzenText>
+
+        <div class="row align-content-center">
+            <div class="col-md-6 mb-3">
+                <RadzenLabel Text="Nome" /><br>
+                <RadzenTextBox MaxLength="50" @bind-Value="ViewModel.User.Nome" Disabled="true" class="w-100" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <RadzenLabel Text="Cognome" /><br>
+                <RadzenTextBox MaxLength="50" @bind-Value="ViewModel.User.Cognome" Disabled="true" class="w-100" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <RadzenLabel Text="Codice Fiscale" />
+                <RadzenTextBox @bind-Value="ViewModel.User.CodiceFiscale" Disabled="true" class="w-100" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <RadzenLabel Text="Indirizzo Email" /><span style="color:red">*</span><br>
+                <RadzenTextBox MaxLength="50" @bind-Value="ViewModel.User.Email" class="w-100" />
+            </div>
+        </div>
+    </div>
+
+    <div class="button-container">
+        <div class="d-flex justify-content-end gap-3" style="margin-top: 40px">
+            <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Salva" Click="async () => { await Salva(); }"/>
+        </div>
+    </div>
+</div>
+
+@code 
+{
+    private string userId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (SignInManager.IsSignedIn(user))
+        {
+            userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            await LoadModel();
+        }
+    }
+
+    private async Task LoadModel()
+    {
+        try
+        {
+            await ViewModel.LoadUser(userId);
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError("{Ex}", ex.Message);
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore",
+                Text = "Si è verificato un errore imprevisto, riprovare più tardi.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+        }
+    }
+
+    private async Task Salva()
+    {
+        if(!GeneralUtils.IsValidEmailFormat(ViewModel.User.Email))
+        {
+            await SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errore compilazione",
+                Text = "Email non compilata o formalmente non corretta.",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            return;
+        }
+        var confirmDialog = await ShowConfirmDialog();
+        if (!confirmDialog)
+        {
+            return;
+        }
+        var result = await ViewModel.SaveUser(userId,ViewModel.User.Email);
+        if (result)
+        {
+            NavigationManager.NavigateTo("/", true);
+            StateHasChanged();
+        }
+    }
+
+    async Task<bool> ShowConfirmDialog()
+    {
+        var value = false;
+        await Dialog.OpenAsync("Conferma", ds =>
+            @<RadzenStack Gap="1.5rem">
+                <div class="d-flex flex-row align-content-center gap-3 mt-1">
+                    <div>
+                        <RadzenSwitch @bind-Value="@value" InputAttributes="@(new Dictionary<string, object>() { { "aria-label", "Switch value" } })" />
+                    </div>
+                    <div>
+                        Presa visione della <a href="javascript: void(0);" onclick="@(async ()=> await ShowPrivacy())">Privacy</a>
+                    </div>
+                </div>
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center">
+                        <RadzenButton Text="Ok" Click="() => {ds.Close(); }" Style="width: 80px;" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenStack>,
+            new DialogOptions() { Resizable = false, Draggable = false, CloseDialogOnEsc = false, ShowTitle = true, ShowClose = false});
+        return value;
+    }
+
+    private async Task ShowPrivacy()
+    {
+        await Dialog.OpenAsync<Privacy>($"Condizioni e Privacy", null, new DialogOptions() { Width = "1200px" });
+    }
+}

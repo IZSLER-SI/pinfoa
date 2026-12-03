@@ -1,0 +1,47 @@
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+
+@inject IJSRuntime JSRuntime
+
+<RadzenCard Class="step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Elenco Docenti</h3>
+    </RadzenText>
+    
+    <RadzenDataGrid AllowPaging="true" PageSize="5"  Data="ListDocenti.OrderBy(x => x.Cognome).ThenBy(x => x.Nome)" TItem="Docente" ColumnWidth="200px">
+        <Columns>
+            <RadzenDataGridColumn TItem="Docente" Title="Nome">
+                <Template Context="docente">
+                    @docente.Nome @docente.Cognome
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="Docente" Property="CodiceFiscale" Title="Codice Fiscale" />
+            <RadzenDataGridColumn TItem="Docente" Property="Ruolo.Valore" Title="Ruolo" />
+            <RadzenDataGridColumn TItem="Docente" Property="TitoloStudio.Valore" Title="Titolo di studio" />
+            <RadzenDataGridColumn TItem="Docente" Title="Scarica copia del curriculum">
+                <Template Context="data" >
+                    @if (data.Cv != null)
+                    {
+                        <RadzenButton Click="async () => await ShowCV(data.Cv)"  Icon="download" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+@code {
+    [Parameter] public required List<Docente> ListDocenti { get; set; }
+    
+    private async Task NavigateToNewTab(string url)
+    {
+        await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+    }
+    
+    private async Task ShowCV(Allegati allegato)
+    {
+        var url = $"/download/file/{allegato.Endpoint?.Replace("/", ">")}";
+        await NavigateToNewTab(url);
+    }
+}

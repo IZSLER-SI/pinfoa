@@ -1,0 +1,65 @@
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Pages.Dialogs
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject DialogService DialogService
+@inject TooltipService TooltipService
+@inject ProgrammaFormativoViewModel ViewModel
+
+<RadzenCard Class="step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+            <h3>Soggetti Formati</h3>
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                @if ((MainLayout.isAmministratore || (MainLayout.IdEnteFormatore == StepsProgramma.Step1ProgrammaFormativo.IdEnteFormatore && MainLayout.isEnteFormatore) || MainLayout.isOperatoreIzsler)
+                     && StepsProgramma.Step4ProgrammaFormativo.InizioEvento < DateTime.Now
+                     && StepsProgramma.Step1ProgrammaFormativo.Stato.Codice is "8" or "9"
+                     && StepsProgramma.Step1ProgrammaFormativo.FlagEstero is false)
+                {
+                    <RadzenButton ButtonStyle="ButtonStyle.Primary" class="icon-button" Click=@UploadCsv Icon="upload" MouseEnter="@(args => ShowTooltipUpload(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" />
+                    @if (ListSoggettiFormati.Any())
+                    {
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" class="icon-button" Click=@RemoveData Icon="delete" MouseEnter="@(args => ShowTooltipRemove(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" />
+                    }
+                }
+            </div>
+        </div>
+    </RadzenText>
+    
+    <RadzenDataGrid AllowPaging="true" PageSize="5"  Data="ListSoggettiFormati" TItem="SoggettiFormati" ColumnWidth="200px" EmptyText="Nessun risultato">
+        <Columns>
+            <RadzenDataGridColumn TItem="SoggettiFormati" Property="CodiceFiscale" Title="Codice Fiscale" />
+            <RadzenDataGridColumn TItem="SoggettiFormati" Property="Nome" Title="Nome" />
+            <RadzenDataGridColumn TItem="SoggettiFormati" Property="Cognome" Title="Cognome" />
+            <RadzenDataGridColumn TItem="SoggettiFormati" FormatString="{0:dd/MM/yyyy}" Property="DataSuperamentoCorso" Title="Data Superamento Corso" />
+            <RadzenDataGridColumn TItem="SoggettiFormati" FormatString="{0:dd/MM/yyyy}" Property="DataScadenzaFormazione" Title="Data Scadenza Formazione" />
+        </Columns>
+    </RadzenDataGrid>
+    
+</RadzenCard>
+
+@code {
+    [Parameter] public required List<SoggettiFormati> ListSoggettiFormati { get; set; }
+    [Parameter] public required StepsProgrammaFormativoEvento StepsProgramma { get; set; }
+    [CascadingParameter] MainLayout MainLayout { get; set; }
+    
+    void ShowTooltipUpload(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Caricamento soggetti formati", options);
+    void ShowTooltipRemove(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Rimozione soggetti formati", options);
+
+    private async Task UploadCsv()
+    {
+        await DialogService.OpenAsync<DialogImportSoggettiFormati>($"Caricamento soggetti formati per l'evento formativo {StepsProgramma.Step1ProgrammaFormativo.Titolo}",
+            new Dictionary<string, object>() { { "IdEvento", StepsProgramma.Step4ProgrammaFormativo.Id }, { "UserId",MainLayout.UserId }  },
+            new DialogOptions() { Width = "900px", Resizable = true, Draggable = true });
+    }
+    
+    private async Task RemoveData()
+    {
+        var result = await DialogService.Confirm("Confermi l'eliminazione di tutti i soggetti formati all'interno della tabella?", "Eliminazione", new ConfirmOptions() { OkButtonText = "Si", CancelButtonText = "No"});
+        if (result ?? false)
+        {
+            ViewModel.RemoveSoggettiFormati(StepsProgramma.Step4ProgrammaFormativo.Id);
+        }
+    }
+}

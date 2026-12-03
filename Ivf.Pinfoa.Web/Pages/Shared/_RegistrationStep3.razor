@@ -1,0 +1,42 @@
+﻿@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models.DTO
+
+@inject PinfoaDbContext dbContext
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Ente Formatore</h3>
+    </RadzenText>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Tipologia" /><span style="color:red">*</span><br>
+            <RadzenDropDown Data="model.dzTipologiaEnteFormatore" @bind-Value="model.step3model.TipologiEnteFormatore" TextProperty="Valore" ValueProperty="Codice" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Ragione Sociale" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="100" @bind-Value="model.step3model.RagioneSociale" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Codice Fiscale" /><span style="color:red">*</span><br>
+            <RadzenTextBox MaxLength="16" @bind-Value="model.step3model.CodiceFiscale" class="w-100" />
+        </div>
+    </div>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Partita Iva" />
+            <RadzenTextBox MaxLength="11" @bind-Value="model.step3model.PartitaIva" class="w-100" />
+
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Ruolo del soggetto presso l'Ente formatore" /><span style="color:red">*</span><br>
+            <RadzenDropDown Data="model.dzRuoloSoggetto" @bind-Value="model.step3model.RuoloSoggetto" TextProperty="Valore" ValueProperty="Codice" class="w-100" />
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+    [Parameter]
+    public DtoUser model { get; set; }
+}

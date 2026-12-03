@@ -1,0 +1,155 @@
+﻿@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+@using SweetAlert.Blazor
+
+@inject BaseViewModel ViewModel
+@inject SweetAlertService SweetAlertService
+
+<div class="row align-content-center">
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Nome" />
+        <RadzenTextBox @bind-Value="Docente.Nome" MaxLength="50"  class="w-100" Disabled="ReadOnly" oninput="this.value=this.value.toUpperCase()" />
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Cognome" />
+        <RadzenTextBox @bind-Value="Docente.Cognome" MaxLength="50" class="w-100" Disabled="ReadOnly" oninput="this.value=this.value.toUpperCase()" />
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Codice Fiscale" />
+        <RadzenTextBox @bind-Value="Docente.CodiceFiscale" MaxLength="16" oninput="this.value=this.value.toUpperCase()" class="w-100" Disabled="ReadOnly" />
+    </div>
+</div>
+
+<div class="row align-content-center">
+    <div class="col-md-4 mb-3">
+        <RadzenLabel Text="Titolo di studio" />
+        <RadzenDropDown FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                        Data="ViewModel.GetAllDzGeneric(DzType.TITOLOSTUD)" @bind-Value="Docente.TitoloStudio"
+                        TextProperty="Valore" class="w-100" Disabled="ReadOnly" />
+    </div>
+    
+    @if (ReadOnly)
+    {
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="CV" /><br/>
+            
+            <a href="@("/download/file/" + Docente.Cv?.Endpoint?.Replace("/", ">"))" target="_blank">@(Docente.Cv?.NomeFile)</a>
+            
+        </div>
+    }
+    else
+    {
+        @if (Docente.Cv == null)
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="CV (Solo formato pdf - max 3MB)" />
+                <RadzenUpload
+                    Accept=".pdf"
+                    ChooseText="File" 
+                    @ref="_upload"
+                    Auto="false" Url="@($"upload/file/{_uuidgenerate}")"
+                    Progress=@(args => OnProgress(args))
+                    class="w-100"
+                    InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})"></RadzenUpload>
+                <RadzenButton Text="Upload" Click="@(_ => _upload!.Upload())" class="d-block mt-4" />
+            </div>
+        }
+        else
+        {
+            <div class="col-md-4 mb-3">
+                <RadzenLabel Text="CV (Solo formato pdf - max 3MB)" /><br/>
+                <a href="@("/download/file/" + Docente.Cv.Endpoint?.Replace("/", ">"))" target="_blank">@(Docente.Cv.NomeFile)</a>
+                <RadzenButton Icon="close" Click="@(_ => RemoveAllegato())" />
+            </div> 
+        }
+        
+    }
+    
+</div>
+
+@code {
+    [Parameter] public required Docente Docente { get; set; }
+    [Parameter] public required int Type { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = false;
+    
+    private RadzenUpload? _upload;
+    private string _uuidgenerate = Guid.NewGuid().ToString();
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadModel();
+        
+        StateHasChanged();
+    }
+    
+    private async Task LoadModel()
+    {
+        try
+        {
+            Docente.Ruolo = Type == 0 ? GeneralUtils.CODICERESPONSABILE : GeneralUtils.CODICEDOCENTE;
+        }
+        catch (Exception ex)
+        {
+            ViewModel._logger.LogError(ex.Message);
+        }
+    }
+    
+    void OnProgress(UploadProgressArgs args)
+    {
+        var file = args.Files.First();
+        
+        var extensionWithDot = Path.GetExtension(file.Name);
+        var extensionWithoutDot = extensionWithDot.TrimStart('.').ToUpper();
+        var extensionAllowed = ViewModel.GetAllDzGeneric(DzType.FORMATO_OK).Select(x => x.Codice).ToList();
+        if (!extensionAllowed.Contains(extensionWithoutDot))
+        {
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = @"Il formato del file non è ammesso.
+                        Formati consentiti: " + string.Join(", ", extensionAllowed),
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            _upload!.ClearFiles();
+            return;
+        }
+        
+        var maxSizeInBytesString =  ViewModel.GetAllDzGeneric(DzType.MAXDIMALL).First().Codice;
+        var maxSizeInBytes = (long) Convert.ToDouble(maxSizeInBytesString);
+        if (file.Size > maxSizeInBytes)
+        {
+            SweetAlertService.ShowAlert(new AlertArgs
+            {
+                Title = "Errori",
+                Text = "Il file è troppo grande, il limite massimo è 3MB",
+                DangerMode = true,
+                Button = new { Text = "Chiudi" }
+            });
+            _upload!.ClearFiles();
+            return;
+        }
+        
+        if (args.Progress == 100)
+        {
+            Docente.Cv = new Allegati()
+            {
+                NomeFile = file.Name,
+                Formato = extensionWithoutDot,
+                Endpoint = $"{GeneralUtils.PATHFOLDERALLEGATI}/{_uuidgenerate}/" + file.Name,
+                CodiceTipoAllegato = GeneralUtils.CODICECV
+            };
+            StateHasChanged();
+        }
+    }
+    
+    private void RemoveAllegato()
+    {
+        Docente.Cv = null;
+        StateHasChanged();
+    }
+}

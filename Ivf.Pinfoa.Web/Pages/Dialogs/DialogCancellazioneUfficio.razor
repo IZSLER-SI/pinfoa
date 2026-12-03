@@ -1,0 +1,33 @@
+@inject DialogService ds
+<RadzenStack Gap="1.5rem">
+    <div class="d-flex flex-row align-content-center gap-3 mt-1">
+        <div>
+            <p>Si desidera procedere con la cancellazione d'ufficio dell'evento formativo?</p>
+        </div>
+    </div>
+    <div class="d-flex flex-row align-content-center gap-3 mt-1">
+        <div>
+            <RadzenSwitch @bind-Value="cancellazioneConsapevole"
+                          Change="@(args => { OnChangeCancellazioneConsapevole(args); })"
+                          InputAttributes="@(new Dictionary<string, object>()
+                                           {
+                                               { "aria-label", "Switch value" }
+                                           })"/>
+        </div>
+        <div>
+            Sono consapevole.
+        </div>
+    </div>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center">
+        <RadzenButton Text="Annulla" Click="() => { ds.Close(false); }" Style="width: 80px; display: flex; align-items: center; justify-content: center;"/>
+        <RadzenButton Text="Conferma" Disabled="!cancellazioneConsapevole" Click="() => { ds.Close(true); }" Style="width: 80px; display: flex; align-items: center; justify-content: center;"/>
+    </RadzenStack>
+</RadzenStack>
+@code {
+    bool cancellazioneConsapevole = false;
+
+    void OnChangeCancellazioneConsapevole(bool value)
+    {
+        cancellazioneConsapevole = value;
+    }
+}

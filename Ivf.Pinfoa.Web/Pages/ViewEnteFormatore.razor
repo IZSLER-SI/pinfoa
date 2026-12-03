@@ -1,0 +1,239 @@
+﻿@page "/viewEnteFormatore"
+@page "/viewEnteFormatore/{Id}"
+@using Microsoft.AspNetCore.Identity
+@using Ivf.Pinfoa.Data.Model
+@using SweetAlert.Blazor
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Utility
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager NavigationManager
+@inject PinfoaDbContext dbContext
+@inject SweetAlertService SweetAlertService
+@inject ILogger<UserData> Logger
+@inject TooltipService tooltipService
+@inject ILoggerFactory LoggerFactory
+@inject NavigationManager navigationManager
+@inject IJSRuntime JSRuntime
+
+
+<PageTitle>Dati Ente Formatore</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+
+        <div class="container-step">
+
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Dati Ente Formatore: @($"{model?.step3model?.RagioneSociale}")</h2>
+                <div class="d-flex justify-content-end gap-1">
+                    @if (canEditEnteFormatore)
+                    {
+                        <RadzenButton MouseEnter="@(args => ShowTooltipEdit(args, new TooltipOptions() {Style = "color: var(--primary); background: #FFF"}))" Click=@EditEnteFormatore Icon="edit" ButtonStyle="ButtonStyle.Primary" class="icon-button" />
+                    }
+                </div>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3>Ente Formatore</h3>
+                </RadzenText>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Tipologia" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step3model.TipologiEnteFormatoreDesc" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Ragione Sociale" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step3model.RagioneSociale" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Codice Fiscale" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step3model.CodiceFiscale" class="w-100" />
+                    </div>
+                </div>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Partita Iva" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step3model.PartitaIva" class="w-100" />
+
+                    </div>
+                    @if (!string.IsNullOrEmpty(model.step3model.RuoloSoggetto))
+                    {
+                        <div class="col-md-4 mb-3">
+                            <RadzenLabel Text="Ruolo del soggetto presso l'Ente fornitore" />
+                            <RadzenTextBox Disabled="true" @bind-Value="model.step3model.RuoloSoggettoDesc" class="w-100" />
+                        </div>
+                    }
+                </div>
+
+            </RadzenCard>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3>Sede Legale</h3>
+                </RadzenText>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Indirizzo" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Numero Civico" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.NumeroCivico" class="w-100" />
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="CAP" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Cap" class="w-100" />
+
+                    </div>
+                </div>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Numero di telefono" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.RecapitoTelefonico" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo Email" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Email" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo PEC" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.Pec" class="w-100" />
+                    </div>
+                </div>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Provincia" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.ProvinciaDesc" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Comune" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step4model.ComuneDesc" class="w-100" />
+                    </div>
+                </div>
+            </RadzenCard>
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3>Sede Operativa</h3>
+                </RadzenText>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Regioni in cui opera" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.RegioneOperazioni" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Indirizzo" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Numero Civico" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.NumeroCivico" class="w-100" />
+                    </div>
+                </div>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="CAP" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Cap" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Provincia" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.ProvinciaDesc" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Comune" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.ComuneDesc" class="w-100" />
+                    </div>
+                </div>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Numero di telefono" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.RecapitoTelefonico" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo Email" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Email" class="w-100" />
+                    </div>
+                </div>
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3 class="pt-4">Referente</h3>
+                </RadzenText>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Nome" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.NomeReferente" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Cognome" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.CognomeReferente" class="w-100" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Indirizzo Email" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.Email" class="w-100" />
+                    </div>
+                </div>
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Numero di telefono" />
+                        <RadzenTextBox Disabled="true" @bind-Value="model.step5model.RecapitoTelefonico" class="w-100" />
+                    </div>
+                </div>
+            </RadzenCard>
+            
+            <RadzenCard Class="step-container">
+                <div class="d-flex flex-row align-items-center justify-content-between rz-my-6">
+                    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="mb-0">
+                        <h3 class="mb-0">Utenti</h3>
+                    </RadzenText>
+                    @if (isAmministratore && !string.IsNullOrEmpty(Id))
+                    {
+                        <RadzenButton MouseEnter="@(args => ShowTooltipAddDelegato(args, new TooltipOptions() {Style = "color: var(--primary); background: #FFF"}))" Icon="add" ButtonStyle="ButtonStyle.Primary" class="icon-button" Click="@AddDelegato" />
+                    }
+                </div>
+                            
+                <RadzenDataGrid AllowPaging="true" PageSize="10" Data="model.step5model.Users" TItem="UserBean" ColumnWidth="200px">
+                    <EmptyTemplate>
+                        <p style="color: lightgrey; font-size: 24px; text-align: center; margin: 2rem;">Nessun utente associato a questo ente</p>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="UserBean" Property="Cognome" Title="Cognome"/>
+                        <RadzenDataGridColumn TItem="UserBean" Property="Nome" Title="Nome"/>
+                        <RadzenDataGridColumn TItem="UserBean" Property="CodFiscale" Title="Codice fiscale"/>
+                        <RadzenDataGridColumn TItem="UserBean" Property="Ruolo" Title="Ruolo"/>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+        <div class="button-container">
+            <div class=" justify-content-end gap-2  d-flex flex-row my-5">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Indietro" Click="() => GoBackPage()" />
+            </div>
+        </div>
+
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout mainLayout { get; set; }
+    [Parameter] public string? Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        await LoadModel(user);
+        await CanEditEnteFormatore(user);
+        isAmministratore = await model.GetIsAmministratore(user);
+    }
+
+    void ShowTooltipEdit(ElementReference elementReference, TooltipOptions options = null) => tooltipService.Open(elementReference, "Modifica dati ente formatore", options);
+    void ShowTooltipAddDelegato(ElementReference elementReference, TooltipOptions options = null) => tooltipService.Open(elementReference, "Aggiungi delegato all'ente formatore", options);
+    
+    public async Task GoBackPage()
+    {
+        await JSRuntime.InvokeVoidAsync(GeneralUtils.BACK_HISTORY);
+    }
+}

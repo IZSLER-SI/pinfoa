@@ -1,0 +1,19 @@
+@using Ivf.Pinfoa.Web.Models
+
+<RadzenCard Class="step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Storico</h3>
+    </RadzenText>
+    
+    <RadzenDataGrid AllowPaging="true" PageSize="5"  Data="ListStorico" TItem="Storico" ColumnWidth="200px">
+        <Columns>
+            <RadzenDataGridColumn TItem="Storico" Property="Data" Title="Data" />
+            <RadzenDataGridColumn TItem="Storico" Property="Stato.Valore" Title="Stato" />
+            <RadzenDataGridColumn TItem="Storico" Property="Utente" Title="Utente Modifica" />
+        </Columns>
+    </RadzenDataGrid>
+</RadzenCard>
+
+@code {
+    [Parameter] public required List<Storico> ListStorico { get; set; }
+}

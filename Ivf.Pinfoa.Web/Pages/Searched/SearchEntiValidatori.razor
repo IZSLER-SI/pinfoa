@@ -1,0 +1,139 @@
+﻿@page "/SearchEntiValidatori"
+
+@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models
+@using Ivf.Pinfoa.Web.Models.Bean
+@using Ivf.Pinfoa.Web.Utility
+@using Ivf.Pinfoa.Web.ViewModels
+
+@inject NavigationManager NavigationManager
+@inject TooltipService TooltipService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject SearchEntiValidatoriViewModel ViewModel
+
+<PageTitle>Ricerca Enti Validatori</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-step">
+
+            <div class="d-flex flex-row align-items-center justify-content-between gap-3">
+                <h2 class="mb-0">Ricerca Enti Validatori</h2>
+            </div>
+
+            <RadzenCard Class="step-container">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+                
+                <div class="row align-content-center">
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Denominazione" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.Denominazione" class="w-100" />
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Codice Fiscale" />
+                        <RadzenTextBox @bind-Value="ViewModel.Search.Fields!.CodiceFiscale" class="w-100" />                    
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <RadzenLabel Text="Area territoriale di riferimento" />
+                        <RadzenDropDown @bind-Value="ViewModel.Search.Fields!.AreeSelected" Data="@(ViewModel.GetAllDzGeneric(DzType.REGIONI_2, true))" 
+                                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" 
+                                        FilterOperator="StringFilterOperator.Contains" AllowFiltering="true"
+                                        TextProperty="Valore" ValueProperty="Codice" Name="DropDownMultipleRegions"
+                                        Multiple="true" AllowClear="true" Placeholder="Seleziona regioni" Chips="true" 
+                                        class="w-100" SelectedItemsText="elementi selezionati" AllowVirtualization="true" />
+                    </div>
+                </div>
+                
+                <div class="button-container">
+                    <pr />
+                    <div class="d-flex justify-content-end gap-2" style="margin-top: 40px;">
+                        <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Pulisci" Click="() => Clear()" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Ricerca" Click="() => Cerca()" />
+                    </div>
+                </div>
+            </RadzenCard>
+            
+            <RadzenCard Class="step-container" Visible="@(ViewModel.ShowResults)">
+                <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+                    <h3></h3>
+                </RadzenText>
+                
+                <RadzenDataGrid @ref="grid" AllowPaging="true" PageSize="5" Data="ViewModel.Search.Values"  TItem="EntiValidatoriBean">
+                    <EmptyTemplate>
+                        <p style="color: lightgrey; font-size: 24px; text-align: center; margin: 2rem;">Nessun Ente validatore trovato</p>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="EntiValidatoriBean" Property="Denominazione" Title="DENOMINAZIONE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="EntiValidatoriBean" Property="CodiceFiscale" Title="CODICE FISCALE" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="EntiValidatoriBean" Property="Area" Title="AREA TERRITORIALE DI RIFERIMENTO" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="EntiValidatoriBean" Property="StatoDetail" Title="STATO" MinWidth="170px"/>
+                        <RadzenDataGridColumn TItem="EntiValidatoriBean" Title="AZIONI">
+                            <Template Context="data">
+                                <RadzenButton MouseEnter="@(args => ShowTooltipView(args, new TooltipOptions(){ Style = "color: var(--primary); background: #FFF" }) )" Click="async () => await ShowEnteValidatore(data.Id)"  Icon="visibility" ButtonStyle="ButtonStyle.Primary" class="icon-button"/>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code
+{
+    [CascadingParameter] MainLayout? MainLayout { get; set; }
+    RadzenDataGrid<EntiValidatoriBean> grid;
+    void ShowTooltipView(ElementReference elementReference, TooltipOptions options) => TooltipService.Open(elementReference, "Visualizza ente validatore", options);
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var storage =  await LocalStorage.GetItemAsync<Search<EntiValidatoriBean>>(LocalStorageUtils.SEARCH_ENTI_VALIDATORI);
+            if (storage != null)
+            {
+                ViewModel.Search = storage;
+                if (ViewModel.Search.Values != null)
+                {
+                    ViewModel.ShowResults = ViewModel.Search.Values.Any();
+                }
+                StateHasChanged();
+                await grid.GoToPage(ViewModel.Search.Page);
+            }
+        }
+    }
+    
+    private async Task Cerca()
+    {
+        MainLayout.ToggleLoading(true);
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_ENTI_VALIDATORI);
+        ViewModel.ShowResults = true;
+        ViewModel.Search.Values = ViewModel.SearchEntiValidatori(ViewModel.Search.Fields!);
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCH_ENTI_VALIDATORI, ViewModel.Search);
+        StateHasChanged();
+        MainLayout.ToggleLoading(false);
+    }
+    
+    private async Task Clear()
+    {
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_ENTI_VALIDATORI);
+        ViewModel.ShowResults = false;
+        ViewModel.Search.Values = new ();
+        ViewModel.Search.Fields = new ();
+        StateHasChanged();
+    }
+    
+    private async Task ShowEnteValidatore(int id)
+    {
+        ViewModel.Search.Page = grid.CurrentPage;
+        await LocalStorage.RemoveItemAsync(LocalStorageUtils.SEARCH_ENTI_VALIDATORI);
+
+        await LocalStorage.SetItemAsync(LocalStorageUtils.SEARCH_ENTI_VALIDATORI, ViewModel.Search);
+        
+        NavigationManager.NavigateTo($"/viewEnteValidatore/{id}");
+    }
+}

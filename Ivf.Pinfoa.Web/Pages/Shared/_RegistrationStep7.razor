@@ -1,0 +1,31 @@
+﻿@using Ivf.Pinfoa.Data.Model
+@using Ivf.Pinfoa.Web.Models.DTO
+
+@inject PinfoaDbContext DbContext
+
+<div class="model step-container">
+    <RadzenText TextStyle="TextStyle.H5" TagName="TagName.H3" class="rz-my-6">
+        <h3>Ente Validatore</h3>
+    </RadzenText>
+    <div class="row align-content-center">
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Ragione Sociale" /><span style="color:red">*</span><br>
+            <RadzenTextBox Disabled="true" MaxLength="100" @bind-Value="Model.step7model.RagioneSociale" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Codice Fiscale" /><span style="color:red">*</span><br>
+            <RadzenTextBox Disabled="true" MaxLength="16" @bind-Value="Model.step7model.CodiceFiscale" class="w-100" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <RadzenLabel Text="Regioni in cui opera" /><span style="color:red">*</span><br>
+            <RadzenDropDown Disabled="true" @bind-Value="Model.step7model.RegioneOperazioniList" Data="Model.dzRegioni" TextProperty="Valore" ValueProperty="Codice" Name="DropDownMultipleRegions"
+                            Multiple="true" AllowClear="true" Placeholder="Seleziona regioni" Chips="true" class="w-100" SelectedItemsText="elementi selezionati" AllowVirtualization="true" />
+        </div>
+    </div>
+
+</div>
+
+@code {
+    [Parameter]
+    public required DtoUser Model { get; set; }
+}
